@@ -4,7 +4,7 @@ Atualizado em 14/12/2026.
 
 ## Fase 1 — Fundação
 
-**Situação:** código, migrations e testes automatizados concluídos. **Falta validar contra um projeto Supabase real** (ver "Pendente"), porque nenhuma credencial foi configurada neste ambiente.
+**Situação:** código, migrations e testes automatizados concluídos; migrations aplicadas no Supabase (projeto `ecclesia-gestao`). **Falta validar login e telas com usuários reais** (ver "Pendente").
 
 ### Concluído
 
@@ -39,14 +39,14 @@ Resultado atual: `npm test` com 66 testes passando, `npm run lint` sem problemas
 - [x] Convite: e-mail certo, uso único, validade.
 - [x] Nenhum registro muda de organização nem é excluído; auditoria imutável.
 - [x] Compilação de produção sem erros.
-- [ ] Migrations aplicadas no Supabase do projeto.
+- [x] Migrations aplicadas no Supabase do projeto (14/12/2026, `supabase db push`; conformidade de RLS conferida no banco real).
 - [ ] Login, cadastro, confirmação de e-mail e recuperação de senha testados no Supabase real.
 - [ ] Navegação manual do painel com cada perfil (admin da organização, admin da igreja, responsável, financeiro, secretaria, consulta) em computador e celular.
 
 ### Pendente (para fechar a Fase 1)
 
 1. Criar o projeto Supabase de desenvolvimento e preencher o `.env.local` (precisa das credenciais do responsável).
-2. Aplicar as migrations e configurar URLs de redirecionamento e confirmação de e-mail (README).
+2. ~~Aplicar as migrations~~ (feito em 14/12/2026). Configurar URLs de redirecionamento e confirmação de e-mail (README).
 3. Cadastrar o primeiro administrador da plataforma e testar o roteiro manual: criar organização → aceitar convite → cadastrar estrutura → convidar um usuário de cada perfil → conferir o que cada um vê.
 4. Criar o repositório no GitHub e o projeto na Vercel (precisa de autorização).
 
