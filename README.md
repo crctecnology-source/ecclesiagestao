@@ -76,6 +76,8 @@ As migrations ficam em `supabase/migrations/` e devem ser aplicadas **em ordem**
 | `npm run typecheck` | Verificação de tipos (TypeScript) |
 | `npm test` | Testes (regras da aplicação, migrations e RLS num PostgreSQL em memória) |
 
+`dev` e `start` rodam o Node com `--use-system-ca`, para ele aceitar os certificados instalados no Windows. Sem isso, antivírus que inspecionam HTTPS (por exemplo, o Web/Mail Shield do Avast) fazem toda chamada ao Supabase falhar com `fetch failed` / `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, e o login e o cadastro mostram "Não foi possível concluir agora".
+
 Os testes de banco usam o [PGlite](https://pglite.dev) (PostgreSQL em memória) com uma simulação mínima do Supabase. **Não acessam nenhum banco real.**
 
 ## Publicação (Vercel)
