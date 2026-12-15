@@ -1,0 +1,95 @@
+# Banco de dados — Eclésia Gestão
+
+PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrations/`. **Nunca edite uma migration já aplicada em produção**: crie uma nova.
+
+## Migrations da Fase 1
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261214100000_base.sql` | Schema privado `eclesia`, funções utilitárias (carimbo, trava de organização, bloqueio de exclusão, validação de CNPJ), `perfis`, `administradores_plataforma` |
+| `20261214100100_estrutura_organizacional.sql` | `organizacoes`, `denominacoes`, `pessoas_juridicas`, `igrejas`, `unidades` |
+| `20261214100200_usuarios_e_permissoes.sql` | `modulos`, `papeis`, `papel_permissoes`, `organizacao_usuarios`, `acessos_usuario`, `permissoes_individuais`, `convites` |
+| `20261214100300_seguranca_rls.sql` | Funções de segurança, políticas RLS e privilégios |
+| `20261214100400_auditoria.sql` | `auditoria` e gatilhos de registro |
+| `20261214100500_funcoes_api.sql` | Funções chamadas pela aplicação (RPC) |
+
+## Convenções
+
+- Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.
+- Campos de auditoria em toda tabela de negócio: `criado_em`, `criado_por`, `atualizado_em`, `atualizado_por`, preenchidos **pelo banco** (gatilho `carimbar_registro`).
+- `organizacao_id` em toda tabela de dados de cliente. Ele não pode ser alterado (gatilho `impedir_troca_de_organizacao`).
+- **Chaves estrangeiras compostas** `(id, organizacao_id)`: nenhum relacionamento atravessa organizações, nem por erro da aplicação.
+- Situação (`ativa`/`inativa`, `ativo`/`suspenso`) no lugar de exclusão. Exclusão bloqueada por gatilho nas tabelas históricas.
+- Nomes únicos sem diferença de maiúsculas/minúsculas (índices em `lower(trim(nome))`).
+- Valores financeiros (próximas fases): `numeric(14,2)` no banco e centavos inteiros na aplicação. Um teste garante que nenhuma coluna usa ponto flutuante.
+
+## Entidades
+
+```
+organizacoes (tenant)
+ ├─ denominacoes
+ ├─ pessoas_juridicas (CNPJs)         raiz + matriz calculadas a partir do CNPJ
+ ├─ igrejas ──► denominacoes (opcional)
+ │   └─ unidades (sede | filial | congregacao | ponto_de_pregacao)
+ │        ├─ unidade_superior_id ──► unidades (mesma igreja, sem ciclos)
+ │        └─ pessoa_juridica_id  ──► pessoas_juridicas (CNPJ do livro caixa)
+ ├─ organizacao_usuarios (vínculo usuário ↔ organização, papel padrão)
+ │   ├─ acessos_usuario (igreja inteira OU unidade, papel opcional)
+ │   └─ permissoes_individuais (módulo, unidade opcional, nível)
+ ├─ convites (token só como hash SHA-256)
+ └─ auditoria
+perfis (1:1 com auth.users) · administradores_plataforma
+catálogos: modulos · papeis · papel_permissoes
+```
+
+### Regras de integridade
+
+| Regra | Como é garantida |
+| --- | --- |
+| CNPJ válido (numérico ou alfanumérico) | `check (eclesia.cnpj_valido(cnpj))` |
+| CNPJ único na organização | `unique (organizacao_id, cnpj)` |
+| Uma sede ativa por igreja | índice único parcial `unidades_uma_sede_ativa` |
+| Sede não fica abaixo de outra unidade | `check` |
+| Unidade superior da mesma igreja | FK `(unidade_superior_id, igreja_id)` |
+| Sem ciclos na hierarquia | gatilho `impedir_ciclo_de_unidades` |
+| Unidade não muda de igreja | sem privilégio de UPDATE em `igreja_id` |
+| CNPJ não muda | sem privilégio de UPDATE em `cnpj` |
+| Acesso por igreja **ou** unidade | `check (num_nonnulls(igreja_id, unidade_id) = 1)` |
+| Um convite pendente por e-mail e organização | índice único parcial |
+
+## Funções
+
+### Schema privado `eclesia` (usadas pelas políticas)
+
+`eh_admin_plataforma`, `papel_na_organizacao`, `eh_membro`, `eh_admin_organizacao`, `meus_vinculos`, `acessa_unidade`, `acessa_igreja`, `unidades_acessiveis`, `igrejas_administradas`, `pessoas_juridicas_de_unidades_acessiveis`, `nivel_permissao`, `vinculos_visiveis`, `usuarios_visiveis`, `pode_gerir_acesso`.
+
+Todas usam `security definer`, `search_path = ''` e nomes qualificados. A identidade vem só de `auth.uid()`.
+
+> As políticas de SELECT recebem os dados da **própria linha** (`acessa_unidade(organizacao_id, igreja_id, id)`) em vez de procurar o `id` numa lista. Assim funcionam também no `INSERT … RETURNING`, quando a linha nova ainda não aparece numa consulta à tabela.
+
+### API (schema `public`, só para `authenticated`)
+
+| Função | Quem usa | O que faz |
+| --- | --- | --- |
+| `criar_organizacao(nome, tipo, email_admin)` | admin da plataforma | Cria a organização e o convite do primeiro administrador. Devolve `{organizacao_id, token}` |
+| `alterar_situacao_organizacao(id, situacao)` | admin da plataforma | Suspende ou reativa |
+| `criar_convite(org, email, papel, igrejas[], unidades[])` | admin da organização / da igreja | Gera o convite (com regras de hierarquia) e devolve o token |
+| `cancelar_convite(id)` | quem criou / admin da organização | Cancela um convite pendente |
+| `consultar_convite(token)` | convidado logado | Dados para a tela do convite (e-mail mascarado) |
+| `aceitar_convite(token)` | convidado logado | Cria o vínculo e os acessos. Exige o mesmo e-mail, prazo válido e uso único |
+| `alterar_vinculo(id, papel, situacao)` | admin da organização | Muda o papel ou a situação. A organização nunca fica sem administrador ativo |
+| `minhas_permissoes(org)` | todos | Maior nível por módulo (para o menu) |
+| `minhas_igrejas_administradas(org)` | todos | Igrejas em que pode criar unidades |
+| `minhas_unidades_com_nivel(org, modulo, nivel)` | todos | Unidades com pelo menos o nível pedido |
+
+## Auditoria
+
+Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites e administradores da plataforma. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
+
+## Testes do banco
+
+`npm test` aplica todas as migrations num PostgreSQL em memória (PGlite), com papéis `anon`/`authenticated`, `auth.users` e `auth.uid()` simulados, e roda:
+
+- `tests/unit/conformidade-db.test.ts`: RLS em todas as tabelas, nada para `anon`, `search_path` fixo, trava de organização, política para cada privilégio de escrita, token não legível.
+- `tests/unit/isolamento-db.test.ts`: isolamento entre organizações e unidades, perfis, hierarquia, convites, integridade e auditoria.
+- `tests/unit/cnpj.test.ts`: a regra de CNPJ da aplicação e a do banco dão o mesmo resultado.

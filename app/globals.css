@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Tokens visuais do Eclésia Gestão. Cores e sombras só daqui:
+ * componentes usam as classes (bg-brand-800, text-ink-muted…), nunca hexadecimal solto.
+ *
+ * Identidade: azul institucional #153B60 (brand-800), verde #16A36A (verde-500),
+ * branco (surface) e cinza claro (canvas).
+ */
+@theme {
+  --color-brand-50: #eef4fa;
+  --color-brand-100: #d7e4f1;
+  --color-brand-200: #afc8e2;
+  --color-brand-300: #7fa4cb;
+  --color-brand-400: #4f7eaf;
+  --color-brand-500: #2d5f91;
+  --color-brand-600: #214e7c;
+  --color-brand-700: #1a446d;
+  --color-brand-800: #153b60;
+  --color-brand-900: #0f2c48;
+  --color-brand-950: #091c2f;
+
+  --color-verde-50: #e8f8f0;
+  --color-verde-100: #c7eedb;
+  --color-verde-500: #16a36a;
+  --color-verde-600: #128a5a;
+  --color-verde-700: #0e6f48;
+
+  --color-perigo-50: #fdeeee;
+  --color-perigo-200: #f5c2c2;
+  --color-perigo-600: #c62828;
+  --color-perigo-700: #a51f1f;
+
+  --color-alerta-50: #fff8e8;
+  --color-alerta-200: #f6dc9c;
+  --color-alerta-700: #855700;
+
+  --color-canvas: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-line: #dde3ea;
+  --color-line-strong: #c4cdd8;
+  --color-ink: #17212e;
+  --color-ink-muted: #5a6677;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-cartao: 0 1px 2px rgb(15 44 72 / 0.05), 0 2px 6px rgb(15 44 72 / 0.06);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }

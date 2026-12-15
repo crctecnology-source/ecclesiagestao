@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Eclésia Gestão
 
-## Getting Started
+**Gestão inteligente a serviço da igreja.**
 
-First, run the development server:
+Plataforma SaaS para administração de denominações, igrejas, congregações e organizações religiosas, com isolamento completo de dados entre organizações (multi-tenant).
+
+Fase atual: **Fase 1 — Fundação** (estrutura organizacional, usuários, permissões, autenticação, RLS e auditoria). Veja [PROGRESSO_DO_PROJETO.md](PROGRESSO_DO_PROJETO.md).
+
+## Tecnologias
+
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL, Auth, Storage) · Vitest + PGlite · Vercel.
+
+## Documentação
+
+| Documento | Conteúdo |
+| --- | --- |
+| [DOCUMENTO_MESTRE.md](DOCUMENTO_MESTRE.md) | Objetivo, regras de negócio e decisões aprovadas |
+| [ARQUITETURA.md](ARQUITETURA.md) | Organização do código, fluxo de autenticação e de autorização |
+| [BANCO_DE_DADOS.md](BANCO_DE_DADOS.md) | Tabelas, relacionamentos, migrations e funções |
+| [SEGURANCA.md](SEGURANCA.md) | RLS, perfis de acesso, matriz de permissões, LGPD |
+| [PROGRESSO_DO_PROJETO.md](PROGRESSO_DO_PROJETO.md) | Concluído, pendente, erros encontrados, próximos passos |
+| [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+
+## Instalação
+
+Pré-requisitos: Node.js 20 ou superior (testado com Node 26) e um projeto no [Supabase](https://supabase.com).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # no Windows: copy .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Preencha `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `NEXT_PUBLIC_SUPABASE_URL`: em Supabase → Project Settings → API.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: a chave **pública** (publishable ou anon). A aplicação recusa a chave secreta.
+- `SITE_URL`: endereço público do site, usado nos links de e-mail e convite. Pode ficar vazio em desenvolvimento.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Banco de dados
 
-## Learn More
+As migrations ficam em `supabase/migrations/` e devem ser aplicadas **em ordem**. Há duas opções:
 
-To learn more about Next.js, take a look at the following resources:
+1. **Supabase CLI** (recomendado):
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref SEU_PROJETO
+   npx supabase db push
+   ```
+2. **SQL Editor** do painel do Supabase: execute cada arquivo, do mais antigo para o mais novo.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Configuração do Supabase Auth
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Authentication → URL Configuration:
+  - **Site URL**: o endereço do site.
+  - **Redirect URLs**: adicione `http://localhost:3000/auth/callback` e `https://SEU-DOMINIO/auth/callback`.
+- Mantenha a **confirmação de e-mail ligada** (Authentication → Providers → Email → Confirm email). O aceite de convite compara o e-mail do convite com o da conta.
 
-## Deploy on Vercel
+### Primeiro administrador da plataforma
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Crie sua conta em `/cadastro` e confirme o e-mail.
+2. No SQL Editor, rode (troque pelo seu e-mail):
+   ```sql
+   insert into public.administradores_plataforma (usuario_id)
+   select id from public.perfis where email = 'seu-email@exemplo.com';
+   ```
+3. Entre no sistema e abra `/plataforma`. Ali você cria a primeira organização e gera o convite do administrador dela.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Servidor de desenvolvimento (http://localhost:3000) |
+| `npm run build` | Compilação de produção |
+| `npm run start` | Roda a compilação de produção |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Verificação de tipos (TypeScript) |
+| `npm test` | Testes (regras da aplicação, migrations e RLS num PostgreSQL em memória) |
+
+Os testes de banco usam o [PGlite](https://pglite.dev) (PostgreSQL em memória) com uma simulação mínima do Supabase. **Não acessam nenhum banco real.**
+
+## Publicação (Vercel)
+
+1. Importe o repositório na Vercel.
+2. Cadastre as mesmas variáveis do `.env.local` em Project Settings → Environment Variables.
+3. Aplique as migrations no Supabase de produção **antes** de publicar a versão que depende delas.
+
+Nunca coloque a chave `service_role`/`sb_secret_` no código, no repositório nem em variável `NEXT_PUBLIC_`.

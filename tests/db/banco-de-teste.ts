@@ -1,0 +1,107 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { PGlite, type Transaction } from "@electric-sql/pglite";
+
+/**
+ * PostgreSQL em memória (PGlite) com o mínimo do Supabase que as migrations usam:
+ * papéis anon/authenticated, auth.users e auth.uid(). Nada aqui acessa o Supabase real.
+ *
+ * Não há "alter default privileges": cada migration concede só o necessário,
+ * como num projeto Supabase novo (privilégio mínimo).
+ */
+const SIMULACAO_SUPABASE = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create schema auth;
+  create table auth.users (
+    id uuid primary key,
+    email text,
+    raw_user_meta_data jsonb default '{}'::jsonb,
+    created_at timestamptz default now()
+  );
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema public, auth to anon, authenticated;
+`;
+
+export const PASTA_MIGRATIONS = path.resolve(__dirname, "../../supabase/migrations");
+
+export function arquivosDeMigration(): string[] {
+  return readdirSync(PASTA_MIGRATIONS)
+    .filter((nome) => nome.endsWith(".sql"))
+    .sort();
+}
+
+export async function criarBancoComMigrations(): Promise<PGlite> {
+  const db = new PGlite();
+  await db.exec(SIMULACAO_SUPABASE);
+  for (const arquivo of arquivosDeMigration()) {
+    try {
+      await db.exec(readFileSync(path.join(PASTA_MIGRATIONS, arquivo), "utf8"));
+    } catch (erro) {
+      throw new Error(`Falha ao aplicar ${arquivo}: ${(erro as Error).message}`);
+    }
+  }
+  return db;
+}
+
+/** Cria um usuário no "Supabase Auth" simulado (o perfil nasce pelo gatilho). */
+export async function criarUsuario(db: PGlite, email: string, nome = email.split("@")[0]): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    `insert into auth.users (id, email, raw_user_meta_data)
+     values (gen_random_uuid(), $1, jsonb_build_object('nome', $2::text)) returning id`,
+    [email, nome],
+  );
+  return rows[0].id;
+}
+
+type Executor = Pick<Transaction, "query" | "exec">;
+
+/**
+ * Executa como usuário logado (papel authenticated + auth.uid()), numa transação.
+ * Erros desfazem tudo o que foi feito dentro dela.
+ */
+export async function comoUsuario<T>(db: PGlite, usuarioId: string | null, fn: (tx: Executor) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.exec(usuarioId ? "set local role authenticated" : "set local role anon");
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [usuarioId ?? ""]);
+    return fn(tx);
+  });
+}
+
+/**
+ * Executa como usuário e DESFAZ tudo no final (mesmo com sucesso). Útil para testar
+ * escritas permitidas sem alterar o cenário compartilhado pelos outros testes.
+ */
+export async function simularComo<T>(db: PGlite, usuarioId: string, fn: (tx: Executor) => Promise<T>): Promise<T> {
+  let resultado: T | undefined;
+  await db.transaction(async (tx) => {
+    await tx.exec("set local role authenticated");
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [usuarioId]);
+    resultado = await fn(tx);
+    await tx.rollback();
+  });
+  return resultado as T;
+}
+
+/** Atalho: consulta como usuário e devolve as linhas. */
+export async function consultar<T = Record<string, unknown>>(
+  db: PGlite,
+  usuarioId: string | null,
+  sql: string,
+  parametros: unknown[] = [],
+): Promise<T[]> {
+  return comoUsuario(db, usuarioId, async (tx) => (await tx.query<T>(sql, parametros)).rows);
+}
+
+/** Primeira linha (ou erro). */
+export async function umaLinha<T = Record<string, unknown>>(
+  db: PGlite,
+  usuarioId: string | null,
+  sql: string,
+  parametros: unknown[] = [],
+): Promise<T> {
+  const linhas = await consultar<T>(db, usuarioId, sql, parametros);
+  if (linhas.length === 0) throw new Error(`Nenhuma linha: ${sql}`);
+  return linhas[0];
+}

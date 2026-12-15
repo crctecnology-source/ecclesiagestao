@@ -1,0 +1,84 @@
+# Segurança — Eclésia Gestão
+
+## Princípios
+
+1. **O banco decide.** Toda tabela tem RLS. Tela, menu e Server Actions repetem as checagens para dar uma boa experiência, mas a regra final é a do PostgreSQL.
+2. **Sem chave secreta na aplicação.** Não há cliente com `service_role`. `lib/env.ts` recusa chaves secretas em variáveis `NEXT_PUBLIC_`.
+3. **Identidade só do token.** As funções usam `auth.uid()`. Nenhuma informação de autorização vem do navegador (a organização ativa é conferida contra os vínculos ativos).
+4. **Privilégio mínimo.** `anon` não tem nenhum privilégio em tabelas nem funções. `authenticated` recebe só as colunas necessárias: por exemplo, não pode alterar `organizacao_id`, `cnpj` nem `igreja_id`, e não pode ler `convites.token_hash`.
+5. **Nada de exclusão de histórico.** Registros são inativados, a exclusão é bloqueada por gatilho e a auditoria é imutável.
+
+## Perfis de acesso
+
+| Perfil | Onde atua | Observações |
+| --- | --- | --- |
+| Administrador da plataforma | Cadastro das organizações | Cria a organização, convida o primeiro administrador, suspende e reativa. **Não vê** igrejas, unidades, CNPJs, usuários, auditoria nem (nas próximas fases) membros e documentos. |
+| Administrador da organização | Toda a organização | Nível 3 em todos os módulos. Único que cria igrejas, denominações e CNPJs, altera papéis e define ajustes individuais. |
+| Administrador da igreja | Igrejas recebidas como "igreja inteira" | Edita a igreja e as unidades dela, cria unidades, convida e concede acesso para papéis abaixo do seu. |
+| Responsável pela filial | Unidades recebidas | Opera a unidade. Consulta a estrutura. |
+| Financeiro | Unidades recebidas | Financeiro (edição), consulta da estrutura e de documentos. |
+| Secretaria | Unidades recebidas | Membros, secretaria digital, batismo, transferências e documentos. |
+| Consulta | Unidades recebidas | Somente leitura. |
+
+### Matriz padrão (0 sem acesso · 1 consulta · 2 edição · 3 administração)
+
+| Módulo | Adm. org. | Adm. igreja | Resp. filial | Financeiro | Secretaria | Consulta |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: |
+| organizacional | 3 | 2 | 1 | 1 | 1 | 1 |
+| usuarios | 3 | 3 | 1 | 0 | 0 | 0 |
+| financeiro | 3 | 3 | 2 | 2 | 0 | 1 |
+| documentos | 3 | 3 | 2 | 1 | 2 | 1 |
+| membros | 3 | 3 | 2 | 0 | 2 | 1 |
+| secretaria | 3 | 3 | 2 | 0 | 2 | 1 |
+| batismo | 3 | 3 | 2 | 0 | 2 | 1 |
+| transferencias | 3 | 3 | 1 | 0 | 2 | 1 |
+| notificacoes | 3 | 3 | 1 | 0 | 2 | 0 |
+| relatorios | 3 | 3 | 1 | 1 | 1 | 1 |
+| auditoria | 3 | 1 | 0 | 0 | 0 | 0 |
+
+A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia de permissões, então **exige autorização** (Documento Mestre, seção 14).
+
+### Como o nível efetivo é calculado (`eclesia.nivel_permissao`)
+
+1. Sem vínculo ativo, ou com a organização suspensa: 0.
+2. Administrador da organização: 3.
+3. Senão, o maior nível entre os acessos que cobrem a unidade (igreja inteira ou a própria unidade), usando o papel do acesso ou, se ele não tiver, o papel padrão do vínculo.
+4. Sem acesso à unidade: 0, e nenhum ajuste individual libera.
+5. Com acesso, um ajuste individual substitui o nível. O ajuste da unidade vence o geral.
+
+### Regras contra escalada de privilégio
+
+- Ninguém concede papel de hierarquia igual ou superior à própria. Só o administrador da organização convida administradores (da organização ou de igreja).
+- O administrador da igreja só convida e concede acesso dentro das igrejas que administra.
+- A organização sempre mantém pelo menos um administrador ativo.
+- Vínculo suspenso ou organização suspensa perdem o acesso na hora (as funções de segurança conferem a situação a cada consulta).
+
+## Convites
+
+- O token tem 64 caracteres hexadecimais (2 UUID v4), é mostrado **uma vez** e fica guardado só como hash SHA-256.
+- Vale por 7 dias, tem uso único e só pode ser aceito pela conta com o **mesmo e-mail** do convite.
+- Um convite novo para o mesmo e-mail cancela o anterior.
+- O cadastro de conta não revela se um e-mail já existe, e a recuperação de senha responde igual exista ou não a conta.
+
+## Aplicação web
+
+- Cabeçalhos: CSP restritiva, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` e HSTS em produção (`next.config.ts`).
+- O redirecionamento após login (`?proximo=`) aceita só caminhos internos (`lib/rotas.ts`, com testes).
+- Cookies de sessão httpOnly (`@supabase/ssr`). O cookie da organização ativa só guarda a preferência.
+- Senhas: mínimo de 8 caracteres, com letras e números. Nunca voltam para a tela nem vão para registros.
+- Erros técnicos do banco não aparecem para o usuário (`lib/erros-banco.ts`).
+
+## LGPD
+
+- Fase 1: dados pessoais apenas de usuários (nome, e-mail, telefone opcional). Cada usuário vê o próprio perfil, e os administradores veem os perfis de quem está sob sua gestão.
+- O administrador da plataforma não lê dados internos das organizações.
+- A auditoria guarda dados alterados das tabelas de estrutura e acesso. Nas próximas fases, as tabelas de membros terão política própria de minimização na auditoria.
+- **Pendente para fases futuras:** termo de uso e política de privacidade, registro de consentimento nos formulários públicos e procedimento de exclusão ou anonimização a pedido do titular. Hoje um usuário com vínculo não pode ser excluído do Auth, pois o histórico é preservado.
+
+## Checklist para cada nova tabela
+
+1. Incluir `organizacao_id` com FK composta para os relacionamentos.
+2. Ligar a RLS e criar políticas para cada comando permitido.
+3. Conceder privilégios por coluna, sem nada para `anon`.
+4. Adicionar os gatilhos de carimbo, trava de organização e auditoria (e o bloqueio de exclusão, se for histórico).
+5. Escrever o teste de isolamento. O teste de conformidade já cobre as regras gerais.
