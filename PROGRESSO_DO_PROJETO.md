@@ -1,10 +1,10 @@
 # Progresso do projeto — Eclésia Gestão
 
-Atualizado em 14/12/2026.
+Atualizado em 16/12/2026.
 
 ## Fase 1 — Fundação
 
-**Situação:** código, migrations e testes automatizados concluídos; migrations aplicadas no Supabase (projeto `ecclesia-gestao`). **Falta validar login e telas com usuários reais** (ver "Pendente").
+**Situação:** concluída, com uma pendência externa: o envio de e-mails (confirmação de cadastro e recuperação de senha) depende de configurar um SMTP com remetente válido no Supabase. Validação manual com todos os perfis feita em 16/12/2026 no Supabase real (ver "Validação manual").
 
 ### Concluído
 
@@ -18,10 +18,10 @@ Atualizado em 14/12/2026.
 | Perfis, vínculos, papéis, permissões, acesso às unidades | migration 3 | testes de permissões e hierarquia |
 | Políticas RLS e funções de segurança | migration 4 | testes de conformidade e isolamento |
 | Auditoria imutável | migration 5, `/painel/auditoria` | testes de auditoria |
-| Autenticação: entrar, criar conta, sair | `/entrar`, `/cadastro` | páginas renderizadas localmente; **login não testado em Supabase real** |
-| Recuperação de senha | `/recuperar-senha`, `/redefinir-senha`, `/auth/callback` | **não testado em Supabase real** |
-| Convites (entrada na organização) | `/painel/usuarios`, `/convite/[token]` | fluxo testado no banco |
-| Painel administrativo inicial (menu lateral + celular) | `app/(painel)` | build ok; telas internas não navegadas com dados reais |
+| Autenticação: entrar, criar conta, sair | `/entrar`, `/cadastro` | login, senha errada, sair e troca de senha testados no Supabase real; cadastro testado até o envio do e-mail de confirmação |
+| Recuperação de senha | `/recuperar-senha`, `/redefinir-senha`, `/auth/callback` | pedido testado (resposta neutra, sem revelar se a conta existe); **e-mail não enviado: SMTP pendente** |
+| Convites (entrada na organização) | `/painel/usuarios`, `/convite/[token]` | testado no Supabase real com 7 convites, incluindo conta errada e troca de conta |
+| Painel administrativo inicial (menu lateral + celular) | `app/(painel)` | navegado com os 6 perfis, no computador e no celular |
 | Área do administrador da plataforma | `/plataforma` | regras testadas no banco |
 | Testes de isolamento entre organizações e unidades | `tests/unit/isolamento-db.test.ts` | 43 testes passando |
 | Documentação técnica | README e os 6 documentos | — |
@@ -40,15 +40,30 @@ Resultado atual: `npm test` com 66 testes passando, `npm run lint` sem problemas
 - [x] Nenhum registro muda de organização nem é excluído; auditoria imutável.
 - [x] Compilação de produção sem erros.
 - [x] Migrations aplicadas no Supabase do projeto (14/12/2026, `supabase db push`; conformidade de RLS conferida no banco real).
-- [ ] Login, cadastro, confirmação de e-mail e recuperação de senha testados no Supabase real.
-- [ ] Navegação manual do painel com cada perfil (admin da organização, admin da igreja, responsável, financeiro, secretaria, consulta) em computador e celular.
+- [x] Login, saída, senha errada e troca de senha testados no Supabase real.
+- [ ] Envio dos e-mails de confirmação e de recuperação de senha (depende do SMTP; ver README).
+- [x] Navegação manual do painel com cada perfil (admin da organização, admin da igreja, responsável, financeiro, secretaria, consulta) em computador e celular.
 
-### Pendente (para fechar a Fase 1)
+### Validação manual (16/12/2026, Supabase real)
 
-1. Criar o projeto Supabase de desenvolvimento e preencher o `.env.local` (precisa das credenciais do responsável).
-2. ~~Aplicar as migrations~~ (feito em 14/12/2026). Configurar URLs de redirecionamento e confirmação de e-mail (README).
-3. Cadastrar o primeiro administrador da plataforma e testar o roteiro manual: criar organização → aceitar convite → cadastrar estrutura → convidar um usuário de cada perfil → conferir o que cada um vê.
-4. Criar o repositório no GitHub e o projeto na Vercel (precisa de autorização).
+Contas de teste `*@eclesia-teste.test` criadas direto no banco com e-mail confirmado (o envio de e-mail ainda não funciona); senhas só no arquivo local `tests/manual/contas-de-teste.local.md`, fora do git. Organizações de teste: **Teste Validação A** (2 CNPJs, Igreja Central com Sede Central e Filial Norte, Igreja do Bairro com Sede Bairro) e **Teste Isolamento B** (vazia), criadas em nome do administrador da plataforma.
+
+| Perfil | Acesso dado | Resultado |
+| --- | --- | --- |
+| Admin da organização | toda a organização | cadastrou CNPJs, igrejas e unidades; recusou CNPJ inválido e segunda sede na mesma igreja; gerou os convites |
+| Admin da igreja | Igreja Central | vê só a Igreja Central, as unidades e os CNPJs dela; Auditoria, novo CNPJ, nova igreja e a Igreja do Bairro dão 404; convite forjado para a outra igreja recusado no servidor |
+| Responsável pela filial | Filial Norte | vê só a Filial Norte e o CNPJ dela; Usuários dá 404 |
+| Financeiro | Igreja Central | vê as 2 unidades e os 2 CNPJs da igreja; financeiro com nível Edição, membros sem acesso |
+| Secretaria | Sede Bairro | vê só a Sede Bairro; nenhum CNPJ; módulos de secretaria com Edição, financeiro sem acesso |
+| Consulta | Filial Norte | vê só a Filial Norte; tela de edição da unidade dá 404 |
+| Admin da organização B | organização B | não vê nada da A; chamando a API do Supabase direto com a sessão dele, leitura da A vem vazia, alteração da igreja da A não muda nada e inclusão de unidade na A é recusada pela RLS |
+
+Também conferido: convite aberto com a conta errada (aviso e troca de conta), menu do celular, dados pessoais e troca de senha (a antiga deixa de funcionar).
+
+### Pendente
+
+1. Configurar SMTP com remetente de domínio próprio (Resend ou Gmail; ver README) e testar os e-mails de confirmação e de recuperação de senha.
+2. Criar o repositório no GitHub e o projeto na Vercel (precisa de autorização).
 
 ### Erros encontrados e corrigidos
 
@@ -58,6 +73,11 @@ Resultado atual: `npm test` com 66 testes passando, `npm run lint` sem problemas
 | Esquema de edição de unidade não compilava | `safeExtend` do Zod 4 não aceita trocar o tipo de um campo | Esquema base sem refinamento, estendido antes do `refine` |
 | Lint: `setState` dentro de `useEffect` no menu do celular | Fechar o menu ao navegar com efeito | O estado guarda em qual página o menu foi aberto e fecha sozinho ao mudar de página |
 | Símbolo da marca sumia no cabeçalho azul | Mesma cor do fundo | Contorno no símbolo quando o fundo é escuro |
+| Login e cadastro falhavam com "Não foi possível concluir agora" | Antivírus (Avast) intercepta HTTPS e o Node não confiava no certificado | `dev` e `start` com `--use-system-ca` |
+| Aviso "uncached data outside Suspense" em várias telas | Navegação entre telas do painel sem limite de Suspense abaixo do layout | `loading.tsx` em cada pasta de rota do painel e da plataforma |
+| "Sair e trocar de conta" no convite perdia o link | O `sair` sempre voltava para `/entrar` | Campo `proximo` opcional no `sair`, validado por `destinoSeguro` |
+| "CNPJs ativas" no início do painel | Rótulo montado com "ativas" fixo | Rótulos completos ("CNPJs ativos") |
+| Dica sobre o papel de admin da organização aparecia para quem não pode escolhê-lo | Texto fixo no formulário | Só aparece para o administrador da organização |
 
 ### Próximos passos (depois de fechar a Fase 1)
 

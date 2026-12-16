@@ -102,9 +102,11 @@ export default async function UsuariosPage() {
                 detalhe: `${rotuloDe(TIPOS_UNIDADE, u.tipo)} · ${nomeIgreja.get(u.igreja_id) ?? ""}`,
               }))}
             />
-            <p className="text-xs text-ink-muted">
-              Para administrador da organização, igrejas e unidades não são necessárias: ele acessa tudo.
-            </p>
+            {admin && (
+              <p className="text-xs text-ink-muted">
+                Para administrador da organização, igrejas e unidades não são necessárias: ele acessa tudo.
+              </p>
+            )}
           </Formulario>
         </Cartao>
       </div>

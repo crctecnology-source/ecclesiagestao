@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Contas de teste manuais (senhas locais, nunca versionar)
+*.local.md

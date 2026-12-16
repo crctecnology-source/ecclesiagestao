@@ -32,9 +32,9 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
   ]);
 
   const indicadores = [
-    { rotulo: "Igrejas", valor: igrejas.filter((i) => i.situacao === "ativa").length, href: "/painel/igrejas" },
-    { rotulo: "Unidades", valor: unidades.filter((u) => u.situacao === "ativa").length, href: "/painel/unidades" },
-    { rotulo: "CNPJs", valor: cnpjs.filter((c) => c.situacao === "ativa").length, href: "/painel/cnpjs" },
+    { rotulo: "Igrejas ativas", valor: igrejas.filter((i) => i.situacao === "ativa").length, href: "/painel/igrejas" },
+    { rotulo: "Unidades ativas", valor: unidades.filter((u) => u.situacao === "ativa").length, href: "/painel/unidades" },
+    { rotulo: "CNPJs ativos", valor: cnpjs.filter((c) => c.situacao === "ativa").length, href: "/painel/cnpjs" },
   ];
 
   return (
@@ -49,7 +49,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
       <div className="grid gap-4 sm:grid-cols-3">
         {indicadores.map((i) => (
           <Link key={i.rotulo} href={i.href} className="rounded-xl border border-line bg-surface p-5 shadow-cartao hover:border-brand-300">
-            <p className="text-sm text-ink-muted">{i.rotulo} ativas</p>
+            <p className="text-sm text-ink-muted">{i.rotulo}</p>
             <p className="mt-1 text-3xl font-semibold text-brand-800">{i.valor}</p>
           </Link>
         ))}

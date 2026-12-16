@@ -118,10 +118,16 @@ export async function redefinirSenha(_anterior: EstadoFormulario, formData: Form
   redirect("/painel?senha=alterada");
 }
 
-export async function sair(): Promise<void> {
+export async function sair(formData?: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
   (await cookies()).delete(COOKIE_ORGANIZACAO);
+  // Campo opcional "proximo": volta para a mesma tela depois do novo login
+  // (ex.: o link do convite, ao trocar de conta). Só aceita caminhos internos.
+  const proximo = formData?.get("proximo");
+  if (typeof proximo === "string" && proximo) {
+    redirect(`/entrar?proximo=${encodeURIComponent(destinoSeguro(proximo))}`);
+  }
   redirect("/entrar");
 }
 

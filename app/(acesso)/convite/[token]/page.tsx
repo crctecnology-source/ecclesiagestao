@@ -66,6 +66,7 @@ async function Convite({ params }: { params: Promise<{ token: string }> }) {
             uma conta) com o e-mail convidado.
           </Aviso>
           <form action={sair}>
+            <input type="hidden" name="proximo" value={`/convite/${token}`} />
             <button type="submit" className="text-sm font-medium text-brand-700 hover:underline">
               Sair e trocar de conta
             </button>

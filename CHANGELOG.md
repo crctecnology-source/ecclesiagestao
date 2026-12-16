@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.1.1] — 16/12/2026 — Validação manual da Fase 1
+
+### Adicionado
+
+- Modelos de e-mail em português (confirmação de cadastro e recuperação de senha) em `supabase/templates/`.
+- Limites de carregamento (`loading.tsx`) em todas as telas do painel e da plataforma.
+
+### Corrigido
+
+- Chamadas ao Supabase falhavam em computadores com antivírus que inspeciona HTTPS: `dev` e `start` usam os certificados do Windows.
+- "Sair e trocar de conta" no convite agora volta para o mesmo convite depois do novo login.
+- Rótulo "CNPJs ativos" no início do painel.
+- Dica sobre o papel de administrador da organização só aparece para quem pode escolhê-lo.
+
 ## [0.1.0] — 14/12/2026 — Fase 1: Fundação
 
 ### Adicionado
