@@ -22,6 +22,7 @@ export function mensagemDoErro(erro: ErroBanco, contexto: string): string {
     case "42501":
       return propria ? erro.message : "Você não tem permissão para esta operação.";
     case "22023":
+    case "P0001":
     case "P0002":
       return propria ? erro.message : ERRO_GENERICO;
     default:

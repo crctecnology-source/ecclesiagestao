@@ -46,6 +46,19 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - Familiar removido não volta; função ministerial só é atribuída se ativa e a membro ativo, uma vez em exercício; encerrar = data de fim.
 - Datas no futuro são recusadas. Nada é excluído.
 
+## Migrations da Fase 4
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261218100000_secretaria_digital.sql` | `links_cadastro`, `solicitacoes_cadastro`, gatilhos de validação e a API `consultar_link_cadastro` e `enviar_solicitacao_cadastro` (públicas), `duplicidades_da_solicitacao`, `aprovar_solicitacao_cadastro`, `recusar_solicitacao_cadastro` |
+
+### Secretaria digital: regras no banco
+
+- `links_cadastro`: código de 64 caracteres gerado pelo banco; validade obrigatória, futura e de no máximo 1 ano; limite de envios opcional (1 a 10.000); envios contados só pela função de envio. Código e unidade não mudam; desativado não volta.
+- `solicitacoes_cadastro`: mesmos campos e verificações dos dados pessoais de membros, mais mensagem e aceite (data e versão). Entra só por `enviar_solicitacao_cadastro` (sempre pendente) e muda só por aprovar ou recusar; depois de analisada, não muda mais. Os dados enviados nunca mudam.
+- `aprovar_solicitacao_cadastro` cria o membro e os dados pessoais (com o analista como autor) e liga a solicitação ao membro. Recusa CPF já cadastrado.
+- Leitura: links a partir de consulta na secretaria (unidade do link); solicitações só a partir de edição.
+
 ## Convenções
 
 - Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.
@@ -117,9 +130,9 @@ Todas usam `security definer`, `search_path = ''` e nomes qualificados. A identi
 
 ## Auditoria
 
-Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma todas as tabelas do financeiro e `funcoes_ministeriais`. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
+Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma todas as tabelas do financeiro, `funcoes_ministeriais` e `links_cadastro`. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
 
-Nas tabelas com dados pessoais de membros, o gatilho é `registrar_auditoria_minima`: guarda quem, quando, a tabela, o registro e **só os nomes dos campos alterados** (`campos_alterados`, `valores_registrados: false`), nunca os valores.
+Nas tabelas com dados pessoais de membros e em `solicitacoes_cadastro`, o gatilho é `registrar_auditoria_minima`: guarda quem, quando, a tabela, o registro e **só os nomes dos campos alterados** (`campos_alterados`, `valores_registrados: false`), nunca os valores.
 
 ## Testes do banco
 
@@ -129,4 +142,5 @@ Nas tabelas com dados pessoais de membros, o gatilho é `registrar_auditoria_min
 - `tests/unit/isolamento-db.test.ts`: isolamento entre organizações e unidades, perfis, hierarquia, convites, integridade e auditoria.
 - `tests/unit/financeiro-db.test.ts`: permissões do financeiro por perfil, isolamento, regras do livro caixa, fechamento mensal, comprovantes no Storage e relatórios.
 - `tests/unit/membros-db.test.ts`: o que cada perfil vê e altera em membros, CPF (mesma regra da aplicação), situação com motivo e histórico, familiares, funções e auditoria sem valores pessoais.
+- `tests/unit/secretaria-db.test.ts`: links (código, validade, limite, desativação), envio sem login (aceite, validação, limite por hora, nunca cria membro), quem lê as solicitações, aprovação, recusa, duplicados e auditoria sem valores.
 - `tests/unit/cnpj.test.ts`: a regra de CNPJ da aplicação e a do banco dão o mesmo resultado.

@@ -2,6 +2,28 @@
 
 Atualizado em 16/12/2026.
 
+## Fase 4 — Secretaria digital
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 16/12/2026)
+
+- Link com data de expiração obrigatória (máximo 1 ano) e limite opcional de envios.
+- CPF ou e-mail já existentes: aceitar a solicitação sem revelar ao público e alertar quem analisa; CPF já cadastrado não é aprovado.
+- Formulário público igual ao cadastro interno, mais o aceite LGPD.
+
+### Concluído
+
+- Migration `20261218100000_secretaria_digital.sql` com RLS, privilégios por coluna, gatilhos, auditoria mínima e as funções públicas e de análise.
+- Telas: `/painel/secretaria` (solicitações por situação), `/painel/secretaria/solicitacoes/[id]` (dados, alerta de duplicado, aprovar, recusar), `/painel/secretaria/links` (lista, novo, detalhe com link para copiar e desativar) e a página pública `/formulario/[codigo]`.
+- Testes: `secretaria-db.test.ts` (18) e `secretaria.test.ts` (9). Total: 192 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Revisão jurídica do texto do aceite (`lib/consentimento.ts`).
+- Aviso à igreja quando chega uma solicitação (módulo de Notificações).
+- Formulários públicos do Batismo reaproveitando esta base.
+
 ## Fase 3 — Membros
 
 **Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas com os perfis de teste.

@@ -235,3 +235,29 @@ export function Caixas({
     </fieldset>
   );
 }
+
+/** Caixa única de aceite (ex.: uso dos dados). Envia "sim" quando marcada. */
+export function Aceite({ nome, children }: { nome: string; children: React.ReactNode }) {
+  const { erros, valor } = useCampo(nome);
+  const id = `campo-${nome}`;
+  return (
+    <div>
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-strong p-3 text-sm text-ink">
+        <input
+          id={id}
+          key={valor ?? "inicial"}
+          type="checkbox"
+          name={nome}
+          value="sim"
+          required
+          defaultChecked={valor === "sim"}
+          aria-invalid={(erros?.length ?? 0) > 0}
+          aria-describedby={erros?.length ? `${id}-erro` : undefined}
+          className="mt-0.5 size-4 shrink-0 accent-brand-800"
+        />
+        <span>{children}</span>
+      </label>
+      <Erros id={`${id}-erro`} erros={erros} />
+    </div>
+  );
+}

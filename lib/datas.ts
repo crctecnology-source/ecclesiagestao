@@ -47,3 +47,9 @@ export function mesDoFiltro(valor: string | string[] | undefined, padrao: string
 export function comMaiuscula(texto: string): string {
   return texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
 }
+
+/** Soma (ou subtrai) dias a uma data "AAAA-MM-DD". */
+export function deslocarDias(data: string, n: number): string {
+  const [a, m, d] = data.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
+}

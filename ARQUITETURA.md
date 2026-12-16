@@ -23,6 +23,7 @@ app/
   (acesso)/            entrar, cadastro, recuperar e redefinir senha, convite, sem-acesso
   (painel)/painel/     painel da organização (menu lateral)
   (plataforma)/plataforma/  área do administrador da plataforma
+  (publico)/formulario/[codigo]  formulário público da secretaria digital (sem login)
   auth/callback/       destino dos links de e-mail do Supabase
   globals.css          tokens visuais (cores e sombras)
 components/

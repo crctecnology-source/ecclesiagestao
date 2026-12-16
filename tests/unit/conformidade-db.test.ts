@@ -36,14 +36,16 @@ describe("conformidade de segurança", () => {
     expect(rows).toEqual([]);
   });
 
-  it("anon não executa nenhuma função dos schemas public e eclesia", async () => {
+  it("anon só executa as funções públicas da secretaria digital (que exigem o código do link)", async () => {
     const { rows } = await db.query<{ funcao: string }>(`
       select n.nspname || '.' || p.proname as funcao
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ('public', 'eclesia') and p.prokind = 'f'
         and p.prorettype <> 'trigger'::regtype
-        and has_function_privilege('anon', p.oid, 'EXECUTE')`);
-    expect(rows.map((r) => r.funcao)).toEqual([]);
+        and has_function_privilege('anon', p.oid, 'EXECUTE')
+      order by 1`);
+    // Lista fechada: qualquer função nova aberta ao público precisa entrar aqui de propósito.
+    expect(rows.map((r) => r.funcao)).toEqual(["public.consultar_link_cadastro", "public.enviar_solicitacao_cadastro"]);
   });
 
   it("toda função security definer fixa o search_path", async () => {

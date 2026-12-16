@@ -5,7 +5,7 @@
 1. **O banco decide.** Toda tabela tem RLS. Tela, menu e Server Actions repetem as checagens para dar uma boa experiência, mas a regra final é a do PostgreSQL.
 2. **Sem chave secreta na aplicação.** Não há cliente com `service_role`. `lib/env.ts` recusa chaves secretas em variáveis `NEXT_PUBLIC_`.
 3. **Identidade só do token.** As funções usam `auth.uid()`. Nenhuma informação de autorização vem do navegador (a organização ativa é conferida contra os vínculos ativos).
-4. **Privilégio mínimo.** `anon` não tem nenhum privilégio em tabelas nem funções. `authenticated` recebe só as colunas necessárias: por exemplo, não pode alterar `organizacao_id`, `cnpj` nem `igreja_id`, e não pode ler `convites.token_hash`.
+4. **Privilégio mínimo.** `anon` não tem nenhum privilégio em tabelas e só executa as duas funções públicas da secretaria digital (abaixo). `authenticated` recebe só as colunas necessárias: por exemplo, não pode alterar `organizacao_id`, `cnpj` nem `igreja_id`, e não pode ler `convites.token_hash`.
 5. **Nada de exclusão de histórico.** Registros são inativados, a exclusão é bloqueada por gatilho e a auditoria é imutável.
 
 ## Perfis de acesso
@@ -75,18 +75,31 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Nada é excluído: lançamentos são cancelados com motivo, e comprovantes são marcados como removidos (o arquivo fica guardado). Tudo passa pela auditoria.
 - Mês fechado bloqueia alterações no banco, não só na tela. Reabrir exige ser administrador da organização e informar o motivo.
 
+## Secretaria digital (acesso público)
+
+Os formulários públicos exigem que visitantes sem login enviem dados. Isso foi resolvido sem abrir nenhuma tabela ao público:
+
+- `anon` executa só duas funções: `consultar_link_cadastro(codigo)` (título, organização, unidade e situação do link) e `enviar_solicitacao_cadastro(codigo, dados, aceite, versão)`. O teste de conformidade tem a lista fechada dessas funções; qualquer outra aberta ao público faz o teste falhar.
+- O código do link tem 64 caracteres aleatórios, gerados pelo banco. Código inexistente não revela nada.
+- O envio só é aceito com link ativo, dentro da validade (no máximo 1 ano), dentro do limite de envios (opcional) e com no máximo 30 envios por hora por link. A aplicação tem também um campo invisível contra robôs.
+- O envio vira uma solicitação **pendente**; nunca cria membro. Aprovar exige edição na secretaria (unidade do link) e edição em membros (unidade escolhida). Recusar exige motivo.
+- O público não fica sabendo se a pessoa já é membro. Quem analisa vê o alerta de possível duplicado (CPF, e-mail, nome e nascimento, outras pendentes) sem ver dados de unidades a que não tem acesso. CPF já cadastrado não pode ser aprovado.
+- Solicitações têm dados pessoais: só quem tem edição na secretaria da unidade lê. A auditoria guarda só os nomes dos campos.
+- O aceite do uso dos dados (LGPD) é obrigatório e fica registrado com data e versão do texto (`lib/consentimento.ts`).
+
 ## LGPD
 
 - Fase 1: dados pessoais apenas de usuários (nome, e-mail, telefone opcional). Cada usuário vê o próprio perfil, e os administradores veem os perfis de quem está sob sua gestão.
 - O administrador da plataforma não lê dados internos das organizações.
 - A auditoria guarda dados alterados das tabelas de estrutura, acesso e financeiro. Nas tabelas de membros com dados pessoais, guarda só os nomes dos campos alterados, sem valores (decisão do Carlos, Fase 3).
 - Membros (Fase 3): o perfil consulta vê só nome, unidade, situação e funções ministeriais. Contato, endereço, CPF, família e histórico de situação exigem edição na unidade, e isso é aplicado pela RLS. CPF é opcional e RG não é coletado (minimização). Inativar exige motivo e fica no histórico.
-- **Pendente para fases futuras:** termo de uso e política de privacidade, registro de consentimento nos formulários públicos e procedimento de exclusão ou anonimização a pedido do titular. Hoje um usuário com vínculo não pode ser excluído do Auth, pois o histórico é preservado.
+- Fase 4: consentimento registrado nos formulários públicos (data e versão do texto). O texto precisa de revisão jurídica.
+- **Pendente para fases futuras:** termo de uso e política de privacidade, revisão jurídica do texto do aceite e procedimento de exclusão ou anonimização a pedido do titular. Hoje um usuário com vínculo não pode ser excluído do Auth, pois o histórico é preservado.
 
 ## Checklist para cada nova tabela
 
 1. Incluir `organizacao_id` com FK composta para os relacionamentos.
 2. Ligar a RLS e criar políticas para cada comando permitido.
-3. Conceder privilégios por coluna, sem nada para `anon`.
+3. Conceder privilégios por coluna, sem nada para `anon` (acesso público só por função, com justificativa e no teste de conformidade).
 4. Adicionar os gatilhos de carimbo, trava de organização e auditoria (e o bloqueio de exclusão, se for histórico).
 5. Escrever o teste de isolamento. O teste de conformidade já cobre as regras gerais.

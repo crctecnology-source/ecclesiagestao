@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.0] — 16/12/2026 — Fase 4: Secretaria digital
+
+### Adicionado
+
+- Links públicos de cadastro por unidade, com validade (até 1 ano), limite opcional de envios e desativação.
+- Formulário público (sem login) com os mesmos dados do cadastro interno, mensagem para a igreja e aceite obrigatório do uso dos dados (LGPD).
+- Fila de solicitações (pendentes, aprovadas, recusadas) com alerta de possível duplicado.
+- Aprovação que cria o membro na unidade escolhida e recusa com motivo.
+
+### Segurança
+
+- Primeira exceção de acesso público: só duas funções, que exigem o código do link; nenhuma tabela aberta. Lista fechada no teste de conformidade.
+- Solicitação nunca vira membro sozinha; CPF já cadastrado não pode ser aprovado; o público não descobre quem já é membro.
+- Até 30 envios por hora por link e campo invisível contra robôs.
+
 ## [0.3.0] — 16/12/2026 — Fase 3: Membros
 
 ### Adicionado
