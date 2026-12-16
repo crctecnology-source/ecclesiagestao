@@ -4,7 +4,7 @@ Atualizado em 16/12/2026.
 
 ## Fase 3 — Membros
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas com os perfis de teste.
 
 ### Decisões (Carlos, 16/12/2026)
 
@@ -17,7 +17,26 @@ Atualizado em 16/12/2026.
 - Migration `20261217100000_membros.sql` com RLS, privilégios por coluna, gatilhos de validação, auditoria mínima e as funções `salvar_membro` e `alterar_situacao_membro`.
 - Telas em `/painel/membros`: lista com filtros, novo, ficha (dados, família, funções, situação e histórico), edição, funções ministeriais (lista, nova, edição, sugeridas).
 - Auditoria mostra os registros mínimos ("Campos: …, valores não registrados").
-- Testes: `membros-db.test.ts` (19) e `membros.test.ts` (14). Total: 162 testes passando; typecheck, lint e build sem erros.
+- Testes: `membros-db.test.ts` (19) e `membros.test.ts` (17). Total: 165 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (16/12/2026)
+
+- Banco: nenhuma tabela sem RLS; 6 tabelas de membros, 16 políticas, 28 gatilhos; `anon` sem privilégio em tabelas e sem EXECUTE em funções.
+- Admin da organização: criou as 11 funções sugeridas; cadastrou membro na Sede Central (CPF inválido recusado mantendo o que foi digitado), editou endereço e batismo, adicionou familiar, atribuiu função, tentou inativar sem motivo (recusado no servidor), inativou com motivo (histórico com data, autor e motivo) e reativou; CPF repetido recusado em outro membro; auditoria mostra só os nomes dos campos.
+- Consulta (Filial Norte): vê só o membro da filial, sem dados pessoais nem família; ficha de outra unidade, edição, novo membro → 404; vê o catálogo de funções sem editar.
+- Financeiro: sem "Membros" no menu; lista e ficha → 404.
+- Responsável (Filial Norte): edita só a filial (dados pessoais visíveis), só pode cadastrar na Filial Norte; membro da sede e "Nova função" → 404.
+- Contagens no banco por perfil (membros/dados pessoais/familiares/histórico/funções do membro/catálogo): adm.org 2/2/1/2/1/11; adm.igreja 2/2/1/2/1/11; resp.filial 1/1/0/0/0/11; secretaria (Sede Bairro) 0/0/0/0/0/11; consulta 1/0/0/0/0/11; financeiro 0 em tudo; adm.org.b 0 em tudo; administrador da plataforma 0 em tudo.
+
+### Problemas encontrados na validação e corrigidos
+
+| Problema | Causa | Correção |
+| --- | --- | --- |
+| Nascimento em 1985 recusado ("Informe uma data válida") | Reaproveitado o validador do financeiro, que só aceita datas a partir de 2000 | Validador próprio de membros, a partir de 1900, com teste |
+| Ficha do membro dava erro de servidor | Função de classes de botão estava num módulo de cliente | Movida para `components/ui/botao.ts` (servidor e cliente) |
+| Endereço não era salvo | Servidor de desenvolvimento com versão antiga do módulo de schemas em cache | Servidor reiniciado; teste que confere todos os campos do schema |
+| Formulário de familiar apertado | Três colunas em cartão estreito | Nome em linha inteira; parentesco e nascimento lado a lado |
+| Telefone sem formatação na ficha | Exibido como dígitos | `formatarTelefone` |
 
 ### Fica para depois
 

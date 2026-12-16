@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Campo, Formulario, Selecao, classesDeBotao } from "@/components/ui/formulario";
+import { classesDeBotao } from "@/components/ui/botao";
+import { Campo, Formulario, Selecao } from "@/components/ui/formulario";
 import { CabecalhoPagina, Cartao, Selo } from "@/components/ui/pagina";
 import { adicionarFamiliar, alterarSituacao, atribuirFuncao, encerrarFuncao, removerFamiliar } from "@/features/membros/actions";
 import {
@@ -15,6 +16,7 @@ import {
 import { listarUnidades } from "@/features/organizacao/consultas";
 import { formatarCpf } from "@/lib/cpf";
 import { formatarData, hoje } from "@/lib/datas";
+import { formatarTelefone } from "@/lib/formularios";
 import { ESTADOS_CIVIS, PARENTESCOS, SEXOS, rotuloDe } from "@/lib/permissoes";
 import { exigirPermissao } from "@/lib/sessao";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -97,7 +99,7 @@ export default async function MembroPage({ params }: { params: Promise<{ id: str
                   ["Sexo", dados?.sexo ? rotuloDe(SEXOS, dados.sexo) : "—"],
                   ["Estado civil", dados?.estado_civil ? rotuloDe(ESTADOS_CIVIS, dados.estado_civil) : "—"],
                   ["CPF", dados?.cpf ? formatarCpf(dados.cpf) : "—"],
-                  ["Telefone", ou(dados?.telefone)],
+                  ["Telefone", dados?.telefone ? formatarTelefone(dados.telefone) : "—"],
                   ["E-mail", ou(dados?.email)],
                   ["Endereço", endereco || "—"],
                   ["Batismo", dados?.data_batismo ? formatarData(dados.data_batismo) : "—"],
@@ -134,9 +136,9 @@ export default async function MembroPage({ params }: { params: Promise<{ id: str
               )}
               <div className="mt-4 border-t border-line pt-4">
                 <Formulario acao={adicionarFamiliar.bind(null, membro.id)} rotuloBotao="Adicionar familiar" variante="secundario">
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <Campo nome="nome" rotulo="Nome do familiar" required maxLength={160} />
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <Selecao nome="parentesco" rotulo="Parentesco" required vazio="Selecione" opcoes={PARENTESCOS} />
-                    <Campo nome="nome" rotulo="Nome" required maxLength={160} />
                     <Campo nome="dataNascimento" rotulo="Nascimento" type="date" max={dataHoje} />
                   </div>
                 </Formulario>

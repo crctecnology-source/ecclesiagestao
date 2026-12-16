@@ -1,6 +1,6 @@
 "use client";
 
-import { classesDeBotao } from "@/components/ui/formulario";
+import { classesDeBotao } from "@/components/ui/botao";
 
 export function BotaoImprimir() {
   return (

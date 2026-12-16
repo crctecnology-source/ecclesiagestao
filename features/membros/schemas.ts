@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { dataValida } from "@/features/financeiro/schemas";
 import { endereco } from "@/features/organizacao/schemas";
 import { cpfValido, limparCpf } from "@/lib/cpf";
 import { digitosOpcionais, textoOpcional } from "@/lib/formularios";
@@ -14,11 +13,21 @@ const opcao = (lista: readonly { valor: string }[], mensagem: string) =>
     .refine((v) => v === "" || lista.some((o) => o.valor === v), mensagem)
     .transform((v) => (v === "" ? null : v));
 
+/** Data real no formato AAAA-MM-DD, a partir de 1900 (nascimentos antigos são válidos aqui). */
+function dataReal(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [a, m, d] = v.split("-").map(Number);
+  const data = new Date(Date.UTC(a, m - 1, d));
+  return a >= 1900 && data.getUTCFullYear() === a && data.getUTCMonth() === m - 1 && data.getUTCDate() === d;
+}
+
+const dataValida = z.string().trim().refine(dataReal, "Informe uma data válida.");
+
 /** Data opcional (vazio vira null). */
 const dataOpcional = z
   .string()
   .trim()
-  .refine((v) => v === "" || dataValida.safeParse(v).success, "Informe uma data válida.")
+  .refine((v) => v === "" || dataReal(v), "Informe uma data válida.")
   .transform((v) => (v === "" ? null : v));
 
 export const membroSchema = z.object({

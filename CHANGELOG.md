@@ -18,6 +18,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - CPF validado na aplicação e no banco, único por organização.
 - Retirado o EXECUTE público das funções de gatilho de auditoria.
 
+### Corrigido (validação)
+
+- Datas de nascimento, batismo e "membro desde" anteriores a 2000 eram recusadas.
+- Erro de servidor ao abrir a ficha do membro.
+- Layout do formulário de familiar e formatação do telefone.
+
 ## [0.2.0] — 16/12/2026 — Fase 2: Financeiro
 
 ### Adicionado

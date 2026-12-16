@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { menuVisivel } from "@/config/navegacao";
-import { familiarSchema, membroSchema, situacaoSchema } from "@/features/membros/schemas";
+import { CAMPOS_MEMBRO, familiarSchema, membroSchema, situacaoSchema } from "@/features/membros/schemas";
 import { textoDeBusca } from "@/features/membros/consultas";
 import { cpfValido, formatarCpf, limparCpf } from "@/lib/cpf";
+import { formatarTelefone } from "@/lib/formularios";
 
 const vazio = {
   unidadeId: "8c6cf301-75a8-4898-81cc-fa8a5ff9d250",
@@ -37,12 +38,28 @@ describe("CPF", () => {
   });
 });
 
+it("formata telefone", () => {
+  expect(formatarTelefone("11988887777")).toBe("(11) 98888-7777");
+  expect(formatarTelefone("1133334444")).toBe("(11) 3333-4444");
+  expect(formatarTelefone("123")).toBe("123");
+});
+
 describe("formulário de membro", () => {
   it("só nome e unidade são obrigatórios; vazios viram null", () => {
     const r = membroSchema.parse(vazio);
     expect(r.cpf).toBeNull();
     expect(r.dataNascimento).toBeNull();
     expect(r.sexo).toBeNull();
+  });
+
+  it("o schema tem todos os campos do formulário (inclusive endereço)", () => {
+    expect(Object.keys(membroSchema.shape).sort()).toEqual([...CAMPOS_MEMBRO].sort());
+  });
+
+  it("aceita nascimentos antigos (antes de 2000)", () => {
+    const r = membroSchema.parse({ ...vazio, dataNascimento: "1938-04-12", membroDesde: "1975-01-05", dataBatismo: "1960-10-02" });
+    expect(r.dataNascimento).toBe("1938-04-12");
+    expect(membroSchema.safeParse({ ...vazio, dataNascimento: "1899-12-31" }).success).toBe(false);
   });
 
   it("limpa o CPF e recusa inválido", () => {

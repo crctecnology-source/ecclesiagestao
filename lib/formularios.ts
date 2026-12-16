@@ -51,3 +51,11 @@ export const uuidOpcional = z
   .trim()
   .refine((v) => v === "" || z.uuid().safeParse(v).success, "Seleção inválida.")
   .transform((v) => (v === "" ? null : v));
+
+/** 11988887777 → (11) 98888-7777; 1133334444 → (11) 3333-4444. Outros formatos ficam como estão. */
+export function formatarTelefone(digitos: string): string {
+  const d = digitos.replace(/\D/g, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return digitos;
+}

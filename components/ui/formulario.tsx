@@ -2,6 +2,7 @@
 
 import { createContext, useActionState, useContext, useState } from "react";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/formularios";
+import { classesDeBotao, type VarianteBotao } from "./botao";
 
 /**
  * Formulário ligado a uma Server Action. Mostra a mensagem geral, os erros por
@@ -11,16 +12,6 @@ import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/formularios";
 type Acao = (anterior: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
 
 const ContextoFormulario = createContext<EstadoFormulario>(ESTADO_INICIAL);
-
-const classeBotao = {
-  primario: "bg-brand-800 text-white hover:bg-brand-900",
-  secundario: "border border-line-strong bg-surface text-ink hover:bg-canvas",
-  perigo: "border border-perigo-200 bg-surface text-perigo-700 hover:bg-perigo-50",
-} as const;
-
-export function classesDeBotao(variante: keyof typeof classeBotao = "primario", extra = "") {
-  return `inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${classeBotao[variante]} ${extra}`;
-}
 
 export function Formulario({
   acao,
@@ -34,7 +25,7 @@ export function Formulario({
   acao: Acao;
   rotuloBotao: string;
   children?: React.ReactNode;
-  variante?: keyof typeof classeBotao;
+  variante?: VarianteBotao;
   larguraTotal?: boolean;
   className?: string;
   /** Depois do sucesso, mostra só a mensagem (ex.: "verifique seu e-mail"). */
