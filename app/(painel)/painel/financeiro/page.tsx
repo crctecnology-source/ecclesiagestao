@@ -9,7 +9,7 @@ import {
   unidadesComNivel,
 } from "@/features/financeiro/consultas";
 import { listarUnidades } from "@/features/organizacao/consultas";
-import { deslocarMes, formatarData, formatarMes, hoje, limitesDoMes, mesDoFiltro } from "@/lib/datas";
+import { comMaiuscula, deslocarMes, formatarData, formatarMes, hoje, limitesDoMes, mesDoFiltro } from "@/lib/datas";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { exigirPermissao } from "@/lib/sessao";
 import { SubmenuFinanceiro, Valor } from "./submenu";
@@ -105,7 +105,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
         <Link href={comFiltro({ mes: deslocarMes(mes, -1) })} className="font-medium text-brand-700 hover:underline">
           ← Mês anterior
         </Link>
-        <span className="font-semibold text-ink capitalize">{formatarMes(mes)}</span>
+        <span className="font-semibold text-ink">{comMaiuscula(formatarMes(mes))}</span>
         <Link href={comFiltro({ mes: deslocarMes(mes, 1) })} className="font-medium text-brand-700 hover:underline">
           Próximo mês →
         </Link>

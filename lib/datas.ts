@@ -42,3 +42,8 @@ export function deslocarMes(mes: string, n: number): string {
 export function mesDoFiltro(valor: string | string[] | undefined, padrao: string): string {
   return typeof valor === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) && valor >= "2000-01" ? valor : padrao;
 }
+
+/** Primeira letra maiúscula ("novembro de 2026" → "Novembro de 2026"). */
+export function comMaiuscula(texto: string): string {
+  return texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
+}

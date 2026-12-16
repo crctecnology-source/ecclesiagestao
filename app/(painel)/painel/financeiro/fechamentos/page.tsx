@@ -5,7 +5,7 @@ import { fecharMes, reabrirMes } from "@/features/financeiro/actions";
 import { cnpjsComNivel, listarFechamentos } from "@/features/financeiro/consultas";
 import { listarPessoasJuridicas } from "@/features/organizacao/consultas";
 import { formatarCnpj } from "@/lib/cnpj";
-import { deslocarMes, formatarMes, hoje } from "@/lib/datas";
+import { comMaiuscula, deslocarMes, formatarMes, hoje } from "@/lib/datas";
 import { exigirPermissao } from "@/lib/sessao";
 import { SubmenuFinanceiro } from "../submenu";
 
@@ -34,7 +34,7 @@ export default async function FechamentosPage() {
           chave={(f) => f.id}
           vazio="Nenhum mês fechado ainda."
           colunas={[
-            { titulo: "Mês", valor: (f) => <span className="capitalize">{formatarMes(f.competencia)}</span> },
+            { titulo: "Mês", valor: (f) => comMaiuscula(formatarMes(f.competencia)) },
             { titulo: "CNPJ", valor: (f) => nomeCnpj.get(f.pessoa_juridica_id) ?? "—" },
             { titulo: "Fechado em", valor: (f) => formatoMomento.format(new Date(f.criado_em)) },
             {

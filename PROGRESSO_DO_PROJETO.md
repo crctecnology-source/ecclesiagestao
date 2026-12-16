@@ -4,7 +4,7 @@ Atualizado em 16/12/2026.
 
 ## Fase 2 — Financeiro
 
-**Situação:** implementada e testada com testes automatizados. Faltam aplicar a migration no Supabase real (precisa de autorização) e fazer a validação manual com os perfis.
+**Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas com os perfis de teste.
 
 ### Concluído
 
@@ -21,11 +21,23 @@ Atualizado em 16/12/2026.
 - Permissões por unidade: consulta vê; edição lança, corrige, cancela e anexa; administração cadastra contas e categorias e fecha meses. Reabrir mês: só o administrador da organização.
 - Quem acessa só parte das unidades de um CNPJ vê totais e saldos apenas dessas unidades (o aviso aparece na tela).
 
+### Validação manual (16/12/2026, Supabase real, organização "Teste Validação A")
+
+| Perfil | Verificado |
+| --- | --- |
+| Admin da organização | Criou as 18 categorias sugeridas (repetir não duplica), duas contas (uma por CNPJ), lançamentos e comprovante. Conta de outro CNPJ foi recusada. Reabriu o mês com motivo e cancelou um lançamento (saiu dos totais e ficou visível). Relatório com totais e saldos corretos. Tudo apareceu na auditoria |
+| Admin da igreja | Fechou novembro no CNPJ 0001. A tela travou o lançamento e um lançamento novo no mês fechado foi recusado pelo banco. Não vê a opção de reabrir |
+| Financeiro (Igreja Central) | Vê as duas unidades da igreja e corrigiu um lançamento. Criar conta deu 404; não vê "Nova categoria" nem "Fechar mês" |
+| Consulta (Filial Norte) | Vê só o lançamento da filial, sem botões de edição. O lançamento e o comprovante da Sede deram 404, assim como "Novo lançamento" |
+| Banco, com o login de cada perfil simulado | Arquivos, lançamentos, contas e categorias visíveis: admin da organização e financeiro 1/2/2/18; consulta 0/1/1/18; secretária, admin da organização B e admin da plataforma 0/0/0/0 |
+
+Também conferido: comprovante com conteúdo diferente do tipo (texto com extensão .pdf) recusado; PDF aberto por link temporário do Storage; valores digitados mantidos quando o formulário volta com erro.
+
+Correção feita na validação: o mês aparecia como "Novembro De 2026" (a classe `capitalize` deixava cada palavra com maiúscula). Agora só a primeira letra é maiúscula (`comMaiuscula` em `lib/datas.ts`).
+
 ### Pendente
 
-1. Aplicar a migration no Supabase real (precisa de autorização).
-2. Validação manual com os perfis de teste (lançar, anexar, fechar, reabrir, relatório, isolamento).
-3. Fica para depois: transferência entre contas (hoje, registrar como despesa numa conta e receita na outra), conciliação bancária, importação de extrato e orçamento.
+1. Fica para depois: transferência entre contas (hoje, registrar como despesa numa conta e receita na outra), conciliação bancária, importação de extrato e orçamento.
 
 ## Fase 1 — Fundação
 
@@ -106,7 +118,7 @@ Também conferido: convite aberto com a conta errada (aviso e troca de conta), m
 
 ### Próximos passos (depois de fechar a Fase 1)
 
-- **Fase 2:** módulo financeiro (em andamento, ver acima).
+- **Fase 3 (a definir):** próximo módulo, por exemplo membros ou patrimônio.
 - Testes de tela (Playwright) com um projeto Supabase de testes.
 - Termos de uso, política de privacidade e consentimento (LGPD).
 - Envio de convites por e-mail (hoje o link é copiado e enviado pelo administrador).
