@@ -4,7 +4,7 @@ Atualizado em 16/12/2026.
 
 ## Fase 4 — Secretaria digital
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas e no banco.
 
 ### Decisões (Carlos, 16/12/2026)
 
@@ -17,6 +17,28 @@ Atualizado em 16/12/2026.
 - Migration `20261218100000_secretaria_digital.sql` com RLS, privilégios por coluna, gatilhos, auditoria mínima e as funções públicas e de análise.
 - Telas: `/painel/secretaria` (solicitações por situação), `/painel/secretaria/solicitacoes/[id]` (dados, alerta de duplicado, aprovar, recusar), `/painel/secretaria/links` (lista, novo, detalhe com link para copiar e desativar) e a página pública `/formulario/[codigo]`.
 - Testes: `secretaria-db.test.ts` (18) e `secretaria.test.ts` (9). Total: 192 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (16/12/2026)
+
+| Verificação | Resultado |
+| --- | --- |
+| Tabelas sem RLS | 0 |
+| Privilégios de `anon` em tabelas | 0 |
+| Funções que `anon` executa | só `consultar_link_cadastro` e `enviar_solicitacao_cadastro` |
+| Políticas / gatilhos nas tabelas novas | 4 / 10 |
+| Link com limite 0 | recusado no formulário |
+| Envio sem login sem aceite | recusado, dados mantidos na tela |
+| Envio sem login com CPF de membro existente | aceito com a mesma mensagem genérica (nada revelado) |
+| Código inexistente | "Link não encontrado" |
+| Alerta de duplicado e tentativa de aprovar | alerta exibido; aprovação recusada |
+| Recusa com motivo | registra autor, data e motivo |
+| Aprovação | membro criado com os dados enviados, ficha aberta |
+| Link desativado | formulário público avisa que não recebe mais cadastros |
+| Auditoria das solicitações | só nomes dos campos (`valores_registrados: false`) |
+
+Leitura por perfil (links / solicitações), simulada no banco e desfeita: adm.org 1/2, adm.igreja 1/2, resp.filial 1/2, consulta 1/0, secretaria (outra unidade) 0/0, financeiro 0/0, adm.org.b 0/0, plataforma 0/0.
+
+Dados de teste deixados na organização "Teste Validação A": link "Cadastro de novos membros" (Filial Norte, desativado), 2 solicitações (1 recusada, 1 aprovada) e o membro Lucas Visitante Teste.
 
 ### Fica para depois
 
