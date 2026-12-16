@@ -99,3 +99,30 @@ export const FORMAS_PAGAMENTO = [
   { valor: "cheque", rotulo: "Cheque" },
   { valor: "outra", rotulo: "Outra" },
 ] as const;
+
+// ----------------------------------------------------------------------------
+// Membros (espelho dos valores aceitos pelo banco, migration 8)
+// ----------------------------------------------------------------------------
+
+export const PARENTESCOS = [
+  { valor: "conjuge", rotulo: "Cônjuge" },
+  { valor: "filho", rotulo: "Filho(a)" },
+  { valor: "pai", rotulo: "Pai" },
+  { valor: "mae", rotulo: "Mãe" },
+  { valor: "irmao", rotulo: "Irmão(ã)" },
+  { valor: "outro", rotulo: "Outro" },
+] as const;
+
+export const ESTADOS_CIVIS = [
+  { valor: "solteiro", rotulo: "Solteiro(a)" },
+  { valor: "casado", rotulo: "Casado(a)" },
+  { valor: "uniao_estavel", rotulo: "União estável" },
+  { valor: "separado", rotulo: "Separado(a)" },
+  { valor: "divorciado", rotulo: "Divorciado(a)" },
+  { valor: "viuvo", rotulo: "Viúvo(a)" },
+] as const;
+
+export const SEXOS = [
+  { valor: "feminino", rotulo: "Feminino" },
+  { valor: "masculino", rotulo: "Masculino" },
+] as const;

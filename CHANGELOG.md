@@ -2,6 +2,22 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.3.0] — 16/12/2026 — Fase 3: Membros
+
+### Adicionado
+
+- Cadastro de membros por unidade: dados básicos (nome, unidade, membro desde, situação) e dados pessoais (nascimento, sexo, estado civil, CPF opcional, contato, endereço, batismo, igreja anterior, observações).
+- Lista com busca por nome, filtro por unidade e situação, totais de ativos e inativos e funções em exercício.
+- Ficha do membro com família, funções ministeriais (atribuir e encerrar) e situação (inativar com motivo, reativar) com histórico.
+- Catálogo de funções ministeriais por organização, com um conjunto sugerido.
+- Auditoria mínima para dados de membros: só os nomes dos campos alterados, sem valores.
+
+### Segurança
+
+- Consulta vê apenas dados básicos e funções; dados pessoais, família e histórico só para quem edita na unidade (RLS).
+- CPF validado na aplicação e no banco, único por organização.
+- Retirado o EXECUTE público das funções de gatilho de auditoria.
+
 ## [0.2.0] — 16/12/2026 — Fase 2: Financeiro
 
 ### Adicionado

@@ -16,7 +16,7 @@ const situacao = z.enum(["ativa", "inativa"], { error: "Situação inválida." }
 
 export const CAMPOS_ENDERECO = ["cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf"] as const;
 
-const endereco = {
+export const endereco = {
   cep: digitosOpcionais(/^[0-9]{8}$/, "CEP inválido (8 números)."),
   logradouro: textoOpcional(200),
   numero: textoOpcional(20),

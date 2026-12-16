@@ -34,7 +34,7 @@ describe("menu", () => {
     expect(adminIgreja).toContain("/painel/usuarios");
     expect(adminIgreja).not.toContain("/painel/auditoria");
 
-    expect(menuVisivel({ organizacional: 3, usuarios: 3, auditoria: 3, financeiro: 3 }, true)).toHaveLength(MENU_PAINEL.length);
+    expect(menuVisivel({ organizacional: 3, usuarios: 3, auditoria: 3, financeiro: 3, membros: 3 }, true)).toHaveLength(MENU_PAINEL.length);
   });
 });
 

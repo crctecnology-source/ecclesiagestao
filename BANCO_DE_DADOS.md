@@ -30,6 +30,22 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - Storage `comprovantes`: privado, 5 MB, PDF/JPG/PNG/WEBP. Leitura de quem vê o lançamento e envio de quem edita (lançamento ativo e mês aberto). Sem política de alteração nem de exclusão.
 - `resumo_financeiro` e `saldos_contas` rodam com a permissão de quem chama (RLS) e devolvem valores como texto.
 
+## Migrations da Fase 3
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261217100000_membros.sql` | `funcoes_ministeriais`, `membros`, `membros_dados_pessoais`, `membros_familiares`, `membro_funcoes`, `membros_situacoes`, funções `cpf_valido`, `nivel_no_membro`, `registrar_auditoria_minima` e a API `salvar_membro`, `alterar_situacao_membro` |
+
+### Membros: regras no banco
+
+- Dados básicos (`membros`: nome, unidade, membro desde, situação) e dados pessoais (`membros_dados_pessoais`: nascimento, sexo, estado civil, CPF, contato, endereço, batismo, igreja anterior, observações) ficam em tabelas separadas. A RLS libera os básicos e as funções exercidas a partir de **consulta (nível 1)** na unidade do membro; dados pessoais, família e histórico de situação só a partir de **edição (nível 2)**.
+- CPF opcional, validado pelos dígitos (`eclesia.cpf_valido`, mesma regra de `lib/cpf.ts`) e único por organização. RG não é coletado.
+- `salvar_membro` grava básicos e pessoais na mesma transação, com a permissão de quem chama.
+- A situação não tem privilégio de escrita: só muda por `alterar_situacao_membro`, que exige edição na unidade e motivo (5 a 500 caracteres) para inativar, e grava `membros_situacoes` (só leitura).
+- Mudar a unidade só dentro da mesma igreja (para outra igreja, a futura transferência). Unidade nova precisa estar ativa e o usuário precisa editar nela.
+- Familiar removido não volta; função ministerial só é atribuída se ativa e a membro ativo, uma vez em exercício; encerrar = data de fim.
+- Datas no futuro são recusadas. Nada é excluído.
+
 ## Convenções
 
 - Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.
@@ -101,7 +117,9 @@ Todas usam `security definer`, `search_path = ''` e nomes qualificados. A identi
 
 ## Auditoria
 
-Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma e todas as tabelas do financeiro. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
+Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma todas as tabelas do financeiro e `funcoes_ministeriais`. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
+
+Nas tabelas com dados pessoais de membros, o gatilho é `registrar_auditoria_minima`: guarda quem, quando, a tabela, o registro e **só os nomes dos campos alterados** (`campos_alterados`, `valores_registrados: false`), nunca os valores.
 
 ## Testes do banco
 
@@ -110,4 +128,5 @@ Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, de
 - `tests/unit/conformidade-db.test.ts`: RLS em todas as tabelas, nada para `anon`, `search_path` fixo, trava de organização, política para cada privilégio de escrita, token não legível.
 - `tests/unit/isolamento-db.test.ts`: isolamento entre organizações e unidades, perfis, hierarquia, convites, integridade e auditoria.
 - `tests/unit/financeiro-db.test.ts`: permissões do financeiro por perfil, isolamento, regras do livro caixa, fechamento mensal, comprovantes no Storage e relatórios.
+- `tests/unit/membros-db.test.ts`: o que cada perfil vê e altera em membros, CPF (mesma regra da aplicação), situação com motivo e histórico, familiares, funções e auditoria sem valores pessoais.
 - `tests/unit/cnpj.test.ts`: a regra de CNPJ da aplicação e a do banco dão o mesmo resultado.

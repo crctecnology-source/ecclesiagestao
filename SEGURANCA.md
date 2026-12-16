@@ -79,7 +79,8 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 
 - Fase 1: dados pessoais apenas de usuários (nome, e-mail, telefone opcional). Cada usuário vê o próprio perfil, e os administradores veem os perfis de quem está sob sua gestão.
 - O administrador da plataforma não lê dados internos das organizações.
-- A auditoria guarda dados alterados das tabelas de estrutura e acesso. Nas próximas fases, as tabelas de membros terão política própria de minimização na auditoria.
+- A auditoria guarda dados alterados das tabelas de estrutura, acesso e financeiro. Nas tabelas de membros com dados pessoais, guarda só os nomes dos campos alterados, sem valores (decisão do Carlos, Fase 3).
+- Membros (Fase 3): o perfil consulta vê só nome, unidade, situação e funções ministeriais. Contato, endereço, CPF, família e histórico de situação exigem edição na unidade, e isso é aplicado pela RLS. CPF é opcional e RG não é coletado (minimização). Inativar exige motivo e fica no histórico.
 - **Pendente para fases futuras:** termo de uso e política de privacidade, registro de consentimento nos formulários públicos e procedimento de exclusão ou anonimização a pedido do titular. Hoje um usuário com vínculo não pode ser excluído do Auth, pois o histórico é preservado.
 
 ## Checklist para cada nova tabela

@@ -22,7 +22,19 @@ const NOME_TABELA: Record<string, string> = {
   lancamentos: "Lançamento",
   lancamento_anexos: "Comprovante",
   fechamentos_mensais: "Fechamento mensal",
+  funcoes_ministeriais: "Função ministerial",
+  membros: "Membro",
+  membros_dados_pessoais: "Dados pessoais de membro",
+  membros_familiares: "Familiar de membro",
+  membro_funcoes: "Função de membro",
+  membros_situacoes: "Situação de membro",
 };
+
+/** Registros de tabelas com dados pessoais guardam só os nomes dos campos (auditoria mínima). */
+function camposSemValores(l: Linha): string[] | null {
+  const d = l.dados_novos;
+  return d && d.valores_registrados === false && Array.isArray(d.campos_alterados) ? (d.campos_alterados as string[]) : null;
+}
 
 const OPERACAO = { INSERT: ["Inclusão", "verde"], UPDATE: ["Alteração", "azul"], DELETE: ["Remoção", "perigo"] } as const;
 
@@ -94,6 +106,15 @@ export default async function AuditoriaPage() {
           {
             titulo: "Detalhes",
             valor: (l) => {
+              const minimos = camposSemValores(l);
+              if (minimos) {
+                return (
+                  <span className="text-xs">
+                    <span className="font-medium">Campos:</span> {minimos.join(", ") || "—"}
+                    <span className="block text-ink-muted">Valores não registrados (dados pessoais).</span>
+                  </span>
+                );
+              }
               const mudancas = alteracoes(l);
               if (mudancas.length === 0) return "—";
               return (

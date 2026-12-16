@@ -2,6 +2,30 @@
 
 Atualizado em 16/12/2026.
 
+## Fase 3 — Membros
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 16/12/2026)
+
+- Perfil consulta: só dados básicos (nome, unidade, situação, funções). Contato, endereço, documentos e família a partir de edição.
+- Documentos: CPF opcional (validado, único na organização), sem RG.
+- Auditoria de dados de membros: só quais campos mudaram, sem valores.
+
+### Concluído
+
+- Migration `20261217100000_membros.sql` com RLS, privilégios por coluna, gatilhos de validação, auditoria mínima e as funções `salvar_membro` e `alterar_situacao_membro`.
+- Telas em `/painel/membros`: lista com filtros, novo, ficha (dados, família, funções, situação e histórico), edição, funções ministeriais (lista, nova, edição, sugeridas).
+- Auditoria mostra os registros mínimos ("Campos: …, valores não registrados").
+- Testes: `membros-db.test.ts` (19) e `membros.test.ts` (14). Total: 162 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Transferência de membros entre igrejas (módulo Transferências).
+- Ligar familiar a outro membro cadastrado.
+- Foto do membro e documentos anexos.
+- Consentimento LGPD nos formulários públicos (secretaria digital).
+
 ## Fase 2 — Financeiro
 
 **Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas com os perfis de teste.
@@ -118,7 +142,6 @@ Também conferido: convite aberto com a conta errada (aviso e troca de conta), m
 
 ### Próximos passos (depois de fechar a Fase 1)
 
-- **Fase 3 (a definir):** próximo módulo, por exemplo membros ou patrimônio.
 - Testes de tela (Playwright) com um projeto Supabase de testes.
 - Termos de uso, política de privacidade e consentimento (LGPD).
 - Envio de convites por e-mail (hoje o link é copiado e enviado pelo administrador).
