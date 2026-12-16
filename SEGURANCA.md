@@ -68,6 +68,13 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Senhas: mínimo de 8 caracteres, com letras e números. Nunca voltam para a tela nem vão para registros.
 - Erros técnicos do banco não aparecem para o usuário (`lib/erros-banco.ts`).
 
+## Financeiro
+
+- O CNPJ do lançamento nunca vem do formulário: o banco o deriva da unidade. A organização vem sempre da sessão.
+- Comprovantes ficam num bucket privado. Para abrir, o servidor confere o acesso e gera um link de 60 segundos. O tipo do arquivo é conferido pela assinatura do conteúdo, e não só pelo que o navegador informa.
+- Nada é excluído: lançamentos são cancelados com motivo, e comprovantes são marcados como removidos (o arquivo fica guardado). Tudo passa pela auditoria.
+- Mês fechado bloqueia alterações no banco, não só na tela. Reabrir exige ser administrador da organização e informar o motivo.
+
 ## LGPD
 
 - Fase 1: dados pessoais apenas de usuários (nome, e-mail, telefone opcional). Cada usuário vê o próprio perfil, e os administradores veem os perfis de quem está sob sua gestão.

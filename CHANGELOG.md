@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.0] — 16/12/2026 — Fase 2: Financeiro
+
+### Adicionado
+
+- Módulo financeiro com livro caixa por CNPJ: cada lançamento é de uma unidade e vai para o CNPJ responsável por ela.
+- Contas (caixa, conta corrente, poupança, aplicação) por CNPJ, com saldo inicial e saldo até hoje.
+- Categorias de receita e despesa por organização, com um conjunto sugerido para igrejas.
+- Lançamentos de receitas e despesas: inclusão, correção e cancelamento com motivo. Nada é excluído.
+- Comprovantes (PDF, JPG, PNG, WEBP, até 5 MB) num bucket privado do Storage, com link temporário para abrir e conferência do conteúdo do arquivo.
+- Fechamento mensal por CNPJ. Mês fechado não aceita inclusão, alteração, cancelamento nem comprovante. Só o administrador da organização reabre, informando o motivo.
+- Relatório consolidado por CNPJ, categoria e unidade, com saldo das contas, pronto para imprimir ou salvar em PDF.
+- Valores em centavos inteiros na aplicação e `numeric(14,2)` no banco, sem ponto flutuante (`lib/dinheiro.ts`).
+- Migration `20261216100000_financeiro.sql` e 63 novos testes automatizados (129 no total).
+
 ## [0.1.1] — 16/12/2026 — Validação manual da Fase 1
 
 ### Adicionado

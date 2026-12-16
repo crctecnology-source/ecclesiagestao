@@ -13,6 +13,23 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 | `20261214100400_auditoria.sql` | `auditoria` e gatilhos de registro |
 | `20261214100500_funcoes_api.sql` | Funções chamadas pela aplicação (RPC) |
 
+## Migrations da Fase 2
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261216100000_financeiro.sql` | `categorias_financeiras`, `contas_financeiras`, `lancamentos`, `lancamento_anexos`, `fechamentos_mensais`, bucket `comprovantes` e suas políticas, funções `nivel_maximo`, `nivel_no_cnpj`, `mes_fechado`, `nivel_no_lancamento`, `lancamento_editavel`, `pode_acessar_comprovante` e a API `reabrir_fechamento`, `resumo_financeiro`, `saldos_contas`, `meus_cnpjs_com_nivel` |
+
+### Financeiro: regras no banco
+
+- Valores `numeric(14,2)`, sempre positivos no lançamento; o tipo diz se entra ou sai. A aplicação lê e grava como texto e converte para centavos.
+- `lancamentos.pessoa_juridica_id` é preenchido pelo gatilho a partir da unidade (sem privilégio de escrita). A FK composta `(conta_id, pessoa_juridica_id)` garante que a conta é do mesmo CNPJ.
+- Gatilho `validar_lancamento`: unidade com CNPJ e ativa, categoria do mesmo tipo e ativa, conta ativa, data a partir do saldo inicial, mês aberto (data antiga e nova), cancelado não muda, cancelar não altera os demais campos.
+- `fechamentos_mensais`: um fechamento ativo por CNPJ e mês. Reaberto não volta a fechar: registra-se um novo fechamento.
+- `contas_financeiras`: o saldo inicial não muda se houver mês fechado a partir dele.
+- `lancamento_anexos`: o caminho precisa ser `{organizacao}/{lancamento}/…`. Só pode ser marcado como removido.
+- Storage `comprovantes`: privado, 5 MB, PDF/JPG/PNG/WEBP. Leitura de quem vê o lançamento e envio de quem edita (lançamento ativo e mês aberto). Sem política de alteração nem de exclusão.
+- `resumo_financeiro` e `saldos_contas` rodam com a permissão de quem chama (RLS) e devolvem valores como texto.
+
 ## Convenções
 
 - Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.
@@ -84,7 +101,7 @@ Todas usam `security definer`, `search_path = ''` e nomes qualificados. A identi
 
 ## Auditoria
 
-Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites e administradores da plataforma. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
+Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma e todas as tabelas do financeiro. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
 
 ## Testes do banco
 
@@ -92,4 +109,5 @@ Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, de
 
 - `tests/unit/conformidade-db.test.ts`: RLS em todas as tabelas, nada para `anon`, `search_path` fixo, trava de organização, política para cada privilégio de escrita, token não legível.
 - `tests/unit/isolamento-db.test.ts`: isolamento entre organizações e unidades, perfis, hierarquia, convites, integridade e auditoria.
+- `tests/unit/financeiro-db.test.ts`: permissões do financeiro por perfil, isolamento, regras do livro caixa, fechamento mensal, comprovantes no Storage e relatórios.
 - `tests/unit/cnpj.test.ts`: a regra de CNPJ da aplicação e a do banco dão o mesmo resultado.

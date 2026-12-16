@@ -2,6 +2,31 @@
 
 Atualizado em 16/12/2026.
 
+## Fase 2 — Financeiro
+
+**Situação:** implementada e testada com testes automatizados. Faltam aplicar a migration no Supabase real (precisa de autorização) e fazer a validação manual com os perfis.
+
+### Concluído
+
+- Migration `20261216100000_financeiro.sql`: categorias, contas, lançamentos, comprovantes, fechamentos mensais, bucket privado `comprovantes`, RLS, privilégios por coluna, gatilhos de validação, auditoria e funções de relatório.
+- Telas em `/painel/financeiro`: lançamentos (filtros por mês, unidade, tipo e conta, com totais), novo lançamento, detalhe com correção, cancelamento e comprovantes, contas, categorias, fechamentos e relatório.
+- Item "Financeiro" no menu, para quem tem ao menos consulta no módulo.
+- Testes: 33 de banco (`tests/unit/financeiro-db.test.ts`) e 30 de valores e formulários (`tests/unit/dinheiro.test.ts`). Typecheck, lint e build sem erros.
+
+### Regras de negócio
+
+- O CNPJ do lançamento vem da unidade e não pode ser informado pelo usuário. A conta precisa ser desse CNPJ, e a categoria, do mesmo tipo do lançamento.
+- Unidade sem CNPJ responsável não recebe lançamentos.
+- Não se lança antes da data do saldo inicial da conta.
+- Permissões por unidade: consulta vê; edição lança, corrige, cancela e anexa; administração cadastra contas e categorias e fecha meses. Reabrir mês: só o administrador da organização.
+- Quem acessa só parte das unidades de um CNPJ vê totais e saldos apenas dessas unidades (o aviso aparece na tela).
+
+### Pendente
+
+1. Aplicar a migration no Supabase real (precisa de autorização).
+2. Validação manual com os perfis de teste (lançar, anexar, fechar, reabrir, relatório, isolamento).
+3. Fica para depois: transferência entre contas (hoje, registrar como despesa numa conta e receita na outra), conciliação bancária, importação de extrato e orçamento.
+
 ## Fase 1 — Fundação
 
 **Situação:** concluída, com uma pendência externa: o envio de e-mails (confirmação de cadastro e recuperação de senha) depende de configurar um SMTP com remetente válido no Supabase. Validação manual com todos os perfis feita em 16/12/2026 no Supabase real (ver "Validação manual").
@@ -81,7 +106,7 @@ Também conferido: convite aberto com a conta errada (aviso e troca de conta), m
 
 ### Próximos passos (depois de fechar a Fase 1)
 
-- **Fase 2 (proposta):** módulo financeiro, com livro caixa por CNPJ, contas, categorias, receitas e despesas, comprovantes no Storage, fechamentos e relatório consolidado.
+- **Fase 2:** módulo financeiro (em andamento, ver acima).
 - Testes de tela (Playwright) com um projeto Supabase de testes.
 - Termos de uso, política de privacidade e consentimento (LGPD).
 - Envio de convites por e-mail (hoje o link é copiado e enviado pelo administrador).

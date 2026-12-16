@@ -17,6 +17,11 @@ const NOME_TABELA: Record<string, string> = {
   acessos_usuario: "Acesso",
   permissoes_individuais: "Permissão individual",
   convites: "Convite",
+  categorias_financeiras: "Categoria financeira",
+  contas_financeiras: "Conta financeira",
+  lancamentos: "Lançamento",
+  lancamento_anexos: "Comprovante",
+  fechamentos_mensais: "Fechamento mensal",
 };
 
 const OPERACAO = { INSERT: ["Inclusão", "verde"], UPDATE: ["Alteração", "azul"], DELETE: ["Remoção", "perigo"] } as const;

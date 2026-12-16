@@ -72,6 +72,11 @@ O usuário pode participar de várias organizações. A escolhida fica no cookie
 
 `cacheComponents` está ligado. Tudo que lê a sessão chama `connection()` (em `createSupabaseServerClient`) e fica dentro de `<Suspense>` (layouts do painel e da plataforma). Não usar `new Date()` sem argumento em componentes de servidor fora de `Suspense`/`"use cache"`.
 
+## Dinheiro e datas
+
+- `lib/dinheiro.ts`: valores em centavos inteiros. Leitura do que o usuário digita ("1.234,56"), conversão de e para o texto do banco e formatação em reais. Nunca `parseFloat`.
+- `lib/datas.ts`: datas de calendário como texto "AAAA-MM-DD" no fuso de Brasília. `hoje()` só é chamado depois do acesso à sessão, em telas com `loading.tsx`.
+
 ## Formulários
 
 `components/ui/formulario.tsx` liga um `<form>` a uma Server Action com `useActionState`. Ele mostra a mensagem geral e o erro de cada campo, e preserva o que foi digitado quando há erro. Cada action devolve um `EstadoFormulario` e redireciona quando dá certo.

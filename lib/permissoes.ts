@@ -71,3 +71,31 @@ export const TIPOS_UNIDADE = [
 export function rotuloDe<T extends { valor: string; rotulo: string }>(lista: readonly T[], valor: string): string {
   return lista.find((i) => i.valor === valor)?.rotulo ?? valor;
 }
+
+// ----------------------------------------------------------------------------
+// Financeiro (espelho dos valores aceitos pelo banco, migration 7)
+// ----------------------------------------------------------------------------
+
+export const TIPOS_LANCAMENTO = [
+  { valor: "receita", rotulo: "Receita" },
+  { valor: "despesa", rotulo: "Despesa" },
+] as const;
+
+export const TIPOS_CONTA = [
+  { valor: "caixa", rotulo: "Caixa (dinheiro)" },
+  { valor: "conta_corrente", rotulo: "Conta corrente" },
+  { valor: "poupanca", rotulo: "Poupança" },
+  { valor: "aplicacao", rotulo: "Aplicação" },
+  { valor: "outra", rotulo: "Outra" },
+] as const;
+
+export const FORMAS_PAGAMENTO = [
+  { valor: "dinheiro", rotulo: "Dinheiro" },
+  { valor: "pix", rotulo: "Pix" },
+  { valor: "transferencia", rotulo: "Transferência" },
+  { valor: "cartao_debito", rotulo: "Cartão de débito" },
+  { valor: "cartao_credito", rotulo: "Cartão de crédito" },
+  { valor: "boleto", rotulo: "Boleto" },
+  { valor: "cheque", rotulo: "Cheque" },
+  { valor: "outra", rotulo: "Outra" },
+] as const;

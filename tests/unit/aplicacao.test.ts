@@ -27,12 +27,14 @@ describe("menu", () => {
     expect(consulta).toContain("/painel/unidades");
     expect(consulta).not.toContain("/painel/usuarios");
     expect(consulta).not.toContain("/painel/auditoria");
+    expect(consulta).not.toContain("/painel/financeiro");
+    expect(menuVisivel({ organizacional: 1, financeiro: 1 }, false).map((i) => i.href)).toContain("/painel/financeiro");
 
     const adminIgreja = menuVisivel({ organizacional: 2, usuarios: 3, auditoria: 1 }, false).map((i) => i.href);
     expect(adminIgreja).toContain("/painel/usuarios");
     expect(adminIgreja).not.toContain("/painel/auditoria");
 
-    expect(menuVisivel({ organizacional: 3, usuarios: 3, auditoria: 3 }, true)).toHaveLength(MENU_PAINEL.length);
+    expect(menuVisivel({ organizacional: 3, usuarios: 3, auditoria: 3, financeiro: 3 }, true)).toHaveLength(MENU_PAINEL.length);
   });
 });
 
