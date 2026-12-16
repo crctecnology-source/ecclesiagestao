@@ -52,8 +52,10 @@ As migrations ficam em `supabase/migrations/` e devem ser aplicadas **em ordem**
 
 - Authentication → URL Configuration:
   - **Site URL**: o endereço do site.
-  - **Redirect URLs**: adicione `http://localhost:3000/auth/callback` e `https://SEU-DOMINIO/auth/callback`.
+  - **Redirect URLs**: adicione `http://localhost:3000/auth/callback**` e `https://SEU-DOMINIO/auth/callback**` (o `**` aceita o `?proximo=...` que o sistema acrescenta).
 - Mantenha a **confirmação de e-mail ligada** (Authentication → Providers → Email → Confirm email). O aceite de convite compara o e-mail do convite com o da conta.
+- **E-mail próprio (SMTP):** o serviço embutido do Supabase envia só alguns e-mails por hora. Configure um SMTP (por exemplo, Resend: host `smtp.resend.com`, porta `465`, usuário `resend`, senha = chave de API) em Authentication → Emails → SMTP Settings. A chave fica só no painel do Supabase.
+- **Modelos de e-mail em português:** cole o conteúdo de `supabase/templates/confirmacao.html` em "Confirm signup" e de `supabase/templates/recuperacao.html` em "Reset password" (Authentication → Emails → Templates). O assunto sugerido está no comentário no topo de cada arquivo.
 
 ### Primeiro administrador da plataforma
 
