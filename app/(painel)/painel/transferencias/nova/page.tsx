@@ -86,7 +86,8 @@ export default async function NovaTransferenciaPage({ searchParams }: { searchPa
               <Campo nome="destino" rotulo="Igreja de destino" required maxLength={200} />
               <Campo nome="cidade" rotulo="Cidade" maxLength={100} placeholder="Ex.: Campinas/SP" />
               <Campo nome="data" rotulo="Data da transferência" type="date" required defaultValue={hojeEmBrasilia()} max={hojeEmBrasilia()} />
-              <Campo nome="observacao" rotulo="Observação" maxLength={500} />
+              {/* Nome próprio: a página tem dois formulários e o id do campo vem do nome. */}
+              <Campo nome="observacaoSaida" rotulo="Observação" maxLength={500} />
             </Formulario>
           </Cartao>
         </div>

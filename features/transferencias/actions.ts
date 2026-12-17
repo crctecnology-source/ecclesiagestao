@@ -48,7 +48,7 @@ export async function solicitarTransferencia(membroId: string, _anterior: Estado
 
 export async function registrarSaidaExterna(membroId: string, _anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   if (!(await exigirEdicao())) return SEM_PERMISSAO;
-  const campos = lerCampos(formData, ["destino", "cidade", "data", "observacao"] as const);
+  const campos = lerCampos(formData, ["destino", "cidade", "data", "observacaoSaida"] as const);
   const r = saidaExternaSchema(hoje()).safeParse(campos);
   if (!r.success) return { erros: errosPorCampo(r.error), valores: campos };
   const supabase = await createSupabaseServerClient();
@@ -57,7 +57,7 @@ export async function registrarSaidaExterna(membroId: string, _anterior: EstadoF
     p_destino: r.data.destino,
     p_cidade: r.data.cidade,
     p_data: r.data.data,
-    p_observacao: r.data.observacao,
+    p_observacao: r.data.observacaoSaida,
   });
   if (error) return { tipo: "erro", mensagem: mensagemDoErro(error, "registrarSaidaExterna"), valores: campos };
   revalidar(membroId);

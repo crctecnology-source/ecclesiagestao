@@ -4,7 +4,7 @@ Atualizado em 17/12/2026.
 
 ## Fase 7 — Transferências
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase em 17/12/2026 com autorização do Carlos, validada no banco real e nas telas.
 
 ### Decisões (Carlos, 17/12/2026)
 
@@ -19,6 +19,39 @@ Atualizado em 17/12/2026.
 - Telas: `/painel/transferencias` (por situação, com aviso dos pedidos que aguardam a sua decisão), `/painel/transferencias/nova?membro=` (entre unidades ou para outra igreja), `/painel/transferencias/[id]` (pedido, dados básicos, aceitar, recusar, cancelar) e `/painel/transferencias/[id]/carta` (carta para imprimir). Na ficha do membro, o cartão "Transferências" com o histórico e o botão "Transferir membro"; na lista de membros, o filtro "Transferidos".
 - O menu do painel some na impressão.
 - Testes: `transferencias-db.test.ts` (11). Total: 256 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (17/12/2026)
+
+Banco: nenhuma tabela sem RLS; nenhuma permissão de tabela para `anon`, que continua executando só as três funções públicas (cadastro e batismo); `transferencias_membros` com 1 política, 5 gatilhos e só leitura para `authenticated`.
+
+Telas, com o membro de teste "Pedro Teste Norte" (Filial Norte):
+
+| Passo | Perfil | Resultado |
+| --- | --- | --- |
+| Pedir para a Sede Bairro (outra igreja) | adm.igreja | pedido criado; a página mostra só os dados básicos e o botão de cancelar |
+| Cancelar o pedido | adm.igreja | cancelado, com quem e quando |
+| Pedir de novo, com observação | adm.igreja | pedido criado com a observação |
+| Ver o pedido e a ficha antes de aceitar | secretaria (Sede Bairro) | aviso "1 pedido aguardando a sua decisão"; ficha do membro dá 404 |
+| Recusar sem motivo | secretaria | recusado pela validação, nada gravado |
+| Aceitar | secretaria | membro passa para a Sede Bairro; a ficha abre com o histórico das duas transferências |
+| Saída para outra igreja com data futura | secretaria | recusada, dados digitados mantidos |
+| Saída com data de hoje | secretaria | membro "transferido", carta gerada e aparece no filtro "Transferidos" |
+
+Acesso por perfil depois dos testes (impersonação no banco):
+
+| Perfil | Transferências que vê | Vê a ficha do Pedro |
+| --- | --- | --- |
+| adm.org | 3 | sim |
+| secretaria (Sede Bairro) | 3 | sim |
+| adm.igreja, resp.filial, consulta (origem) | 2 (só as entre unidades) | não |
+| financeiro, org B, administrador da plataforma | 0 | não |
+
+Recusados no banco: consulta pedindo transferência; administrador da plataforma aceitando; gravação direta na tabela; segunda saída do mesmo membro; dados básicos de um pedido já decidido (nenhuma linha). Auditoria registrou as mudanças sem o texto das observações.
+
+Correções feitas na validação:
+
+- Os dois formulários da página "Transferir membro" tinham campos com o mesmo `id` ("observacao"), e o rótulo de um levava ao campo do outro. Agora cada formulário gera ids próprios (`components/ui/formulario.tsx`), e o campo da saída se chama `observacaoSaida`.
+- Quem é de outra unidade não vê o nome de quem pediu (RLS dos usuários); a página mostra "usuário de <unidade>".
 
 ### Fica para depois
 

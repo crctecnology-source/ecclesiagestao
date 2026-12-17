@@ -33,7 +33,7 @@ export function saidaExternaSchema(hoje: string) {
       .trim()
       .refine(dataReal, "Informe a data da transferência.")
       .refine((v) => v <= hoje, "A data não pode ser no futuro."),
-    observacao,
+    observacaoSaida: observacao,
   });
 }
 

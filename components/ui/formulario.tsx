@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useActionState, useContext, useState } from "react";
+import {
+  createContext,
+  useActionState,
+  useContext,
+  useId,
+  useState,
+} from "react";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/formularios";
 import { classesDeBotao, type VarianteBotao } from "./botao";
 
@@ -9,9 +15,14 @@ import { classesDeBotao, type VarianteBotao } from "./botao";
  * campo e preserva o que foi digitado quando há erro. A validação que vale é a
  * do servidor; aqui só exibimos o resultado.
  */
-type Acao = (anterior: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
+type Acao = (
+  anterior: EstadoFormulario,
+  formData: FormData,
+) => Promise<EstadoFormulario>;
 
 const ContextoFormulario = createContext<EstadoFormulario>(ESTADO_INICIAL);
+/** Prefixo dos ids dos campos: único por formulário, para dois formulários na mesma tela não repetirem ids. */
+const PrefixoCampos = createContext("campo");
 
 export function Formulario({
   acao,
@@ -32,6 +43,7 @@ export function Formulario({
   ocultarAposSucesso?: boolean;
 }) {
   const [estado, executar, pendente] = useActionState(acao, ESTADO_INICIAL);
+  const prefixo = `campo${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   if (ocultarAposSucesso && estado.tipo === "sucesso") {
     return <Aviso tipo="sucesso">{estado.mensagem}</Aviso>;
@@ -39,24 +51,35 @@ export function Formulario({
 
   return (
     <ContextoFormulario.Provider value={estado}>
-      <form action={executar} className={className} noValidate>
-        <Aviso tipo={estado.tipo}>{estado.mensagem}</Aviso>
-        {children}
-        {estado.dado && <LinkCopiavel valor={estado.dado} />}
-        <button
-          type="submit"
-          disabled={pendente}
-          aria-busy={pendente}
-          className={classesDeBotao(variante, larguraTotal ? "h-11 w-full" : "")}
-        >
-          {pendente ? "Aguarde…" : rotuloBotao}
-        </button>
-      </form>
+      <PrefixoCampos.Provider value={prefixo}>
+        <form action={executar} className={className} noValidate>
+          <Aviso tipo={estado.tipo}>{estado.mensagem}</Aviso>
+          {children}
+          {estado.dado && <LinkCopiavel valor={estado.dado} />}
+          <button
+            type="submit"
+            disabled={pendente}
+            aria-busy={pendente}
+            className={classesDeBotao(
+              variante,
+              larguraTotal ? "h-11 w-full" : "",
+            )}
+          >
+            {pendente ? "Aguarde…" : rotuloBotao}
+          </button>
+        </form>
+      </PrefixoCampos.Provider>
     </ContextoFormulario.Provider>
   );
 }
 
-export function Aviso({ tipo, children }: { tipo?: "erro" | "sucesso" | "alerta"; children?: React.ReactNode }) {
+export function Aviso({
+  tipo,
+  children,
+}: {
+  tipo?: "erro" | "sucesso" | "alerta";
+  children?: React.ReactNode;
+}) {
   if (!children) return null;
   const cores =
     tipo === "sucesso"
@@ -65,7 +88,10 @@ export function Aviso({ tipo, children }: { tipo?: "erro" | "sucesso" | "alerta"
         ? "border-alerta-200 bg-alerta-50 text-alerta-700"
         : "border-perigo-200 bg-perigo-50 text-perigo-700";
   return (
-    <div role={tipo === "erro" ? "alert" : "status"} className={`rounded-lg border px-3 py-2 text-sm ${cores}`}>
+    <div
+      role={tipo === "erro" ? "alert" : "status"}
+      className={`rounded-lg border px-3 py-2 text-sm ${cores}`}
+    >
       {children}
     </div>
   );
@@ -76,10 +102,16 @@ function LinkCopiavel({ valor }: { valor: string }) {
   return (
     <div className="space-y-2 rounded-lg border border-verde-100 bg-verde-50 p-3">
       <p className="text-sm font-medium text-verde-700">
-        Envie este link para a pessoa convidada. Ele vale por 7 dias e só aparece agora.
+        Envie este link para a pessoa convidada. Ele vale por 7 dias e só
+        aparece agora.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input readOnly value={valor} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm" onFocus={(e) => e.currentTarget.select()} />
+        <input
+          readOnly
+          value={valor}
+          className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
+          onFocus={(e) => e.currentTarget.select()}
+        />
         <button
           type="button"
           className={classesDeBotao("secundario")}
@@ -97,13 +129,26 @@ function LinkCopiavel({ valor }: { valor: string }) {
 
 function useCampo(nome: string) {
   const estado = useContext(ContextoFormulario);
-  return { erros: estado.erros?.[nome], valor: estado.valores?.[nome] };
+  const prefixo = useContext(PrefixoCampos);
+  return {
+    erros: estado.erros?.[nome],
+    valor: estado.valores?.[nome],
+    id: `${prefixo}-${nome}`,
+  };
 }
 
 const classeEntrada =
   "block h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink shadow-xs outline-none transition-colors placeholder:text-ink-muted/70 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-canvas";
 
-function Rotulo({ id, rotulo, obrigatorio }: { id: string; rotulo: string; obrigatorio?: boolean }) {
+function Rotulo({
+  id,
+  rotulo,
+  obrigatorio,
+}: {
+  id: string;
+  rotulo: string;
+  obrigatorio?: boolean;
+}) {
   return (
     <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink">
       {rotulo}
@@ -127,9 +172,15 @@ type CampoProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "name"> & {
   dica?: string;
 };
 
-export function Campo({ nome, rotulo, dica, defaultValue, required, ...resto }: CampoProps) {
-  const { erros, valor } = useCampo(nome);
-  const id = `campo-${nome}`;
+export function Campo({
+  nome,
+  rotulo,
+  dica,
+  defaultValue,
+  required,
+  ...resto
+}: CampoProps) {
+  const { erros, valor, id } = useCampo(nome);
   return (
     <div>
       <Rotulo id={id} rotulo={rotulo} obrigatorio={required} />
@@ -141,7 +192,9 @@ export function Campo({ nome, rotulo, dica, defaultValue, required, ...resto }: 
         defaultValue={valor ?? defaultValue}
         required={required}
         aria-invalid={erros ? true : undefined}
-        aria-describedby={erros ? `${id}-erro` : dica ? `${id}-dica` : undefined}
+        aria-describedby={
+          erros ? `${id}-erro` : dica ? `${id}-dica` : undefined
+        }
         className={`${classeEntrada} ${erros ? "border-perigo-600" : "border-line-strong"}`}
         {...resto}
       />
@@ -173,8 +226,7 @@ export function Selecao({
   vazio?: string;
   dica?: string;
 }) {
-  const { erros, valor } = useCampo(nome);
-  const id = `campo-${nome}`;
+  const { erros, valor, id } = useCampo(nome);
   return (
     <div>
       <Rotulo id={id} rotulo={rotulo} obrigatorio={required} />
@@ -212,7 +264,7 @@ export function Caixas({
   opcoes: readonly { valor: string; rotulo: string; detalhe?: string }[];
   vazio: string;
 }) {
-  const { erros } = useCampo(nome);
+  const { erros, id } = useCampo(nome);
   return (
     <fieldset>
       <legend className="mb-1 text-sm font-medium text-ink">{rotulo}</legend>
@@ -221,28 +273,48 @@ export function Caixas({
       ) : (
         <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line-strong p-2">
           {opcoes.map((o) => (
-            <label key={o.valor} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-canvas">
-              <input type="checkbox" name={nome} value={o.valor} className="mt-0.5 size-4 accent-brand-800" />
+            <label
+              key={o.valor}
+              className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-canvas"
+            >
+              <input
+                type="checkbox"
+                name={nome}
+                value={o.valor}
+                className="mt-0.5 size-4 accent-brand-800"
+              />
               <span>
                 {o.rotulo}
-                {o.detalhe && <span className="block text-xs text-ink-muted">{o.detalhe}</span>}
+                {o.detalhe && (
+                  <span className="block text-xs text-ink-muted">
+                    {o.detalhe}
+                  </span>
+                )}
               </span>
             </label>
           ))}
         </div>
       )}
-      <Erros id={`campo-${nome}-erro`} erros={erros} />
+      <Erros id={`${id}-erro`} erros={erros} />
     </fieldset>
   );
 }
 
 /** Caixa única de aceite (ex.: uso dos dados). Envia "sim" quando marcada. */
-export function Aceite({ nome, children }: { nome: string; children: React.ReactNode }) {
-  const { erros, valor } = useCampo(nome);
-  const id = `campo-${nome}`;
+export function Aceite({
+  nome,
+  children,
+}: {
+  nome: string;
+  children: React.ReactNode;
+}) {
+  const { erros, valor, id } = useCampo(nome);
   return (
     <div>
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-strong p-3 text-sm text-ink">
+      <label
+        htmlFor={id}
+        className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-strong p-3 text-sm text-ink"
+      >
         <input
           id={id}
           key={valor ?? "inicial"}

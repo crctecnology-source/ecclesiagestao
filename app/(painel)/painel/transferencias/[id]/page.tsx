@@ -28,7 +28,8 @@ export default async function TransferenciaPage({ params }: { params: Promise<{ 
   const decideDestino = pendente && !!t.unidade_destino_id && editaveis.has(t.unidade_destino_id);
   const cancelaOrigem = pendente && editaveis.has(t.unidade_origem_id);
   const dados = pendente && (decideDestino || cancelaOrigem) ? await dadosParaDecidir(t.id) : null;
-  const autor = (u: string | null) => (u ? nomes.get(u) ?? "usuário" : "—");
+  // Nomes de usuários de outra unidade não são visíveis (RLS); nesse caso mostra a unidade de quem agiu.
+  const autor = (u: string | null, unidade: string | null) => (u ? nomes.get(u) ?? `usuário de ${nomeDaUnidade(mapa, unidade)}` : "—");
 
   return (
     <>
@@ -49,9 +50,9 @@ export default async function TransferenciaPage({ params }: { params: Promise<{ 
                 ["De", nomeDaUnidade(mapa, t.unidade_origem_id)],
                 ["Para", destinoDa(t, mapa)],
                 ["Observação", t.observacao ?? "—"],
-                [t.tipo === "interna" ? "Pedido" : "Registrado", `${formatoMomento.format(new Date(t.criado_em))} por ${autor(t.criado_por)}`],
+                [t.tipo === "interna" ? "Pedido" : "Registrado", `${formatoMomento.format(new Date(t.criado_em))} por ${autor(t.criado_por, t.unidade_origem_id)}`],
                 ...(t.decidido_em && t.tipo === "interna"
-                  ? ([[DECISAO[t.situacao] ?? "Decisão", `${formatoMomento.format(new Date(t.decidido_em))} por ${autor(t.decidido_por)}`]] as [string, string][])
+                  ? ([[DECISAO[t.situacao] ?? "Decisão", `${formatoMomento.format(new Date(t.decidido_em))} por ${autor(t.decidido_por, t.situacao === "cancelada" ? t.unidade_origem_id : t.unidade_destino_id)}`]] as [string, string][])
                   : []),
                 ...(t.data_transferencia ? ([["Data da transferência", formatarData(t.data_transferencia)]] as [string, string][]) : []),
                 ...(t.motivo_recusa ? ([["Motivo da recusa", t.motivo_recusa]] as [string, string][]) : []),
