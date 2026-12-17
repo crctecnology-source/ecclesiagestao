@@ -4,7 +4,7 @@ Atualizado em 17/12/2026.
 
 ## Fase 6 — Documentos e licenças
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase real em 17/12/2026 (autorizada pelo Carlos) e validada nas telas e no banco.
 
 ### Decisões (Carlos, 17/12/2026)
 
@@ -20,6 +20,32 @@ Atualizado em 17/12/2026.
 - A conferência da assinatura dos arquivos passou para `lib/arquivos.ts`, usada pelo financeiro e pelos documentos.
 - Limite do corpo das Server Actions e do proxy: 21 MB.
 - Testes: `documentos-db.test.ts` (15) e `documentos.test.ts` (6). Total: 245 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (17/12/2026)
+
+| Verificação | Resultado |
+| --- | --- |
+| Tabelas sem RLS / privilégios de `anon` em tabelas | 0 / 0 |
+| Funções que `anon` executa | as mesmas três da Fase 5 (nenhuma nova) |
+| Bucket `documentos` | privado, 10 MB, só PDF, JPG e PNG; 2 políticas no Storage, 11 nas tabelas, 20 gatilhos |
+| Tipos sugeridos | 9 criados; segundo clique não duplicou |
+| Documento sem dono | recusado ("Escolha a unidade ou o CNPJ"); dados mantidos |
+| Arquivo falso com extensão .pdf | recusado pela assinatura do conteúdo |
+| Versão com PDF e depois PNG anexado | gravados; o arquivo abre por link assinado do Supabase |
+| Endereço público do arquivo | recusado (bucket privado) |
+| Alvará emitido em 10/01/2026, 1 ano | vence em 10/01/2027, "Vence em 24 dia(s)", aparece em "Vencem em 60 dias" |
+| Renovação com emissão no futuro | recusada; número digitado mantido |
+| Renovação em 15/12/2026 | versão 2 vigente, vence em 15/12/2027 ("Em dia"); versão 1 substituída no histórico com o arquivo |
+| Remover arquivo da versão vigente | some da versão; o da versão anterior continua |
+| Arquivar sem motivo / com motivo | recusado / arquivado, sem formulário de renovação, no filtro "Arquivados" |
+| Reativar | volta a aceitar renovação |
+| Responsável da filial abrindo o estatuto do CNPJ da sede (e o arquivo) pelo endereço | 404 |
+
+Leitura por perfil (documentos / versões / arquivos registrados / objetos no Storage), simulada no banco e desfeita: adm.org 2/3/4/4, adm.igreja (Igreja Central) 2/3/4/4, financeiro (Igreja Central, consulta) 2/3/4/4, resp.filial 1/2/2/2, consulta (Filial Norte) 1/2/2/2, secretaria (Sede Bairro) 0 (vê os 9 tipos), adm.org.b 0, plataforma 0. A auditoria registrou as quatro tabelas.
+
+Não exercitado nas telas (coberto pelos testes de banco): envio de mais de 5 arquivos ou acima de 10 MB, edição dos dados do documento, edição de tipo.
+
+Dados de teste deixados na organização "Teste Validação A": os 9 tipos sugeridos, o documento "Estatuto social da Igreja Teste" (CNPJ da sede, versão 1 com 2 arquivos) e "Alvará de funcionamento — Filial Norte" (versões 1 e 2; o arquivo da versão 2 foi removido).
 
 ### Fica para depois
 
