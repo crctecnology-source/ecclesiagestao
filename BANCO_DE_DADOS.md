@@ -89,6 +89,21 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - Permissão (módulo `documentos`): documento de unidade usa o nível na unidade; documento de CNPJ, o maior nível entre as unidades do CNPJ. Consulta (1) lê; edição (2) cadastra, renova, envia e arquiva; o catálogo de tipos exige administração (3).
 - Auditoria completa nas quatro tabelas (documentos da organização, sem dados pessoais).
 
+## Migrations da Fase 7
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261221100000_transferencias.sql` | `transferencias_membros`, situação `transferido` em `membros` e `membros_situacoes`, nova versão de `eclesia.validar_membro` e as funções `unidades_para_transferencia`, `solicitar_transferencia`, `dados_para_transferencia`, `aceitar_transferencia`, `recusar_transferencia`, `cancelar_transferencia`, `registrar_saida_externa` |
+
+### Transferências: regras no banco
+
+- `transferencias_membros`: interna (unidade de destino) ou externa (igreja de destino); uma pendente por membro. Situações: pendente → concluída, recusada (motivo) ou cancelada; a externa já nasce concluída. Decidida não muda; os dados do pedido nunca mudam.
+- Sem políticas de gravação: só as funções gravam. Pedir, cancelar e registrar saída exigem edição em transferências na unidade de origem (a unidade atual do membro); aceitar e recusar, na unidade de destino. Lê quem tem consulta na origem ou no destino.
+- Aceitar: confere que o membro continua ativo e na unidade de origem, encerra as funções em exercício e muda a unidade. `eclesia.validar_membro` só deixa o membro mudar de igreja se houver uma transferência concluída nesta mesma transação para aquela unidade.
+- Saída externa: data até hoje; o membro passa a `transferido` com registro em `membros_situacoes`; reativar segue pela situação do membro.
+- `nome_membro` guarda o nome no momento do pedido, para a origem continuar lendo o histórico. Nascimento e batismo só por `dados_para_transferencia`, enquanto pendente e para quem tem edição de um dos lados.
+- Auditoria mínima (só nomes dos campos).
+
 ## Convenções
 
 - Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.

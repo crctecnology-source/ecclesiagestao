@@ -16,7 +16,7 @@ export type ItemMenu = {
   soAdminOrganizacao?: boolean;
 };
 
-export type NomeIcone = "inicio" | "organizacao" | "igreja" | "unidade" | "cnpj" | "usuarios" | "auditoria" | "conta" | "financeiro" | "membros" | "secretaria" | "batismo" | "documentos";
+export type NomeIcone = "inicio" | "organizacao" | "igreja" | "unidade" | "cnpj" | "usuarios" | "auditoria" | "conta" | "financeiro" | "membros" | "secretaria" | "batismo" | "documentos" | "transferencias";
 
 export const MENU_PAINEL: ItemMenu[] = [
   { href: "/painel", rotulo: "Início", icone: "inicio", modulo: "organizacional", minimo: 0 },
@@ -25,6 +25,7 @@ export const MENU_PAINEL: ItemMenu[] = [
   { href: "/painel/unidades", rotulo: "Unidades", icone: "unidade", modulo: "organizacional", minimo: 1 },
   { href: "/painel/cnpjs", rotulo: "CNPJs", icone: "cnpj", modulo: "organizacional", minimo: 1 },
   { href: "/painel/membros", rotulo: "Membros", icone: "membros", modulo: "membros", minimo: 1 },
+  { href: "/painel/transferencias", rotulo: "Transferências", icone: "transferencias", modulo: "transferencias", minimo: 1 },
   { href: "/painel/secretaria", rotulo: "Secretaria digital", icone: "secretaria", modulo: "secretaria", minimo: 1 },
   { href: "/painel/batismo", rotulo: "Batismo", icone: "batismo", modulo: "batismo", minimo: 1 },
   { href: "/painel/documentos", rotulo: "Documentos", icone: "documentos", modulo: "documentos", minimo: 1 },

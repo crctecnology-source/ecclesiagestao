@@ -36,6 +36,7 @@ const NOME_TABELA: Record<string, string> = {
   documentos: "Documento",
   documento_versoes: "Versão de documento",
   documento_arquivos: "Arquivo de documento",
+  transferencias_membros: "Transferência de membro",
 };
 
 /** Registros de tabelas com dados pessoais guardam só os nomes dos campos (auditoria mínima). */

@@ -82,6 +82,13 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Documento de CNPJ: o acesso vem das unidades ligadas ao CNPJ (o administrador da organização vê todos). Unidade sem CNPJ não dá acesso aos documentos do CNPJ da sede.
 - Nada é excluído: versões antigas ficam como substituídas, arquivos como removidos e documentos como arquivados. Tudo passa pela auditoria.
 
+## Transferências
+
+- Ninguém grava direto na tabela: as funções conferem a edição na unidade de origem (pedir, cancelar, saída para outra igreja) ou de destino (aceitar, recusar). Quem só consulta vê o pedido, mas não decide.
+- Mudar o membro de igreja só pela transferência aceita, conferido por gatilho no banco.
+- Antes de aceitar, o destino não lê a ficha (RLS dos membros): vê só nome, nascimento, batismo e "membro desde", por função, e só enquanto o pedido está pendente. Depois de aceitar, o membro é da unidade de destino e a origem perde o acesso à ficha; fica com o histórico da transferência (nome e unidades).
+- Para escolher o destino, quem usa transferências vê nome e igreja das unidades ativas da organização (só isso).
+
 ## Links públicos: secretaria digital e batismo (acesso público)
 
 Os formulários públicos exigem que visitantes sem login enviem dados. Isso foi resolvido sem abrir nenhuma tabela ao público:

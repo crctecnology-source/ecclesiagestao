@@ -14,10 +14,12 @@ import {
   unidadesComNivelEmMembros,
 } from "@/features/membros/consultas";
 import { listarUnidades } from "@/features/organizacao/consultas";
+import { unidadesComNivel } from "@/features/secretaria/consultas";
+import { transferenciasDoMembro } from "@/features/transferencias/consultas";
 import { formatarCpf } from "@/lib/cpf";
 import { formatarData, hoje } from "@/lib/datas";
 import { formatarTelefone } from "@/lib/formularios";
-import { ESTADOS_CIVIS, PARENTESCOS, SEXOS, rotuloDe } from "@/lib/permissoes";
+import { ESTADOS_CIVIS, PARENTESCOS, SEXOS, pode, rotuloDe } from "@/lib/permissoes";
 import { exigirPermissao } from "@/lib/sessao";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -49,6 +51,10 @@ export default async function MembroPage({ params }: { params: Promise<{ id: str
     unidadesComNivelEmMembros(organizacao.id, 2),
   ]);
   const edita = editaveis.has(membro.unidade_id);
+  const usaTransferencias = pode(organizacao.permissoes, "transferencias", 1);
+  const [transferencias, transfere] = usaTransferencias
+    ? await Promise.all([transferenciasDoMembro(membro.id), unidadesComNivel(organizacao.id, "transferencias", 2).then((s) => s.has(membro.unidade_id))])
+    : [[], false];
   // Dados pessoais, família e histórico: só para quem edita (a RLS também bloqueia).
   const [dados, familiares, historico] = edita
     ? await Promise.all([lerDadosPessoais(membro.id), listarFamiliares(membro.id), listarHistoricoDeSituacao(membro.id)])
@@ -72,7 +78,7 @@ export default async function MembroPage({ params }: { params: Promise<{ id: str
     <>
       <CabecalhoPagina titulo={membro.nome} descricao={unidades.find((u) => u.id === membro.unidade_id)?.nome} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        {ativo ? <Selo cor="verde">Ativo</Selo> : <Selo>Inativo</Selo>}
+        {ativo ? <Selo cor="verde">Ativo</Selo> : membro.situacao === "transferido" ? <Selo cor="azul">Transferido</Selo> : <Selo>Inativo</Selo>}
         {edita && (
           <Link href={`/painel/membros/${membro.id}/editar`} className={classesDeBotao("secundario")}>
             Editar cadastro
@@ -203,6 +209,36 @@ export default async function MembroPage({ params }: { params: Promise<{ id: str
             )}
           </Cartao>
 
+          {usaTransferencias && (
+            <Cartao titulo="Transferências">
+              {transferencias.length === 0 ? (
+                <p className="text-sm text-ink-muted">Nenhuma transferência registrada.</p>
+              ) : (
+                <ul className="divide-y divide-line text-sm">
+                  {transferencias.map((t) => (
+                    <li key={t.id} className="py-2">
+                      <Link href={`/painel/transferencias/${t.id}`} className="font-medium text-brand-700 hover:underline">
+                        {t.tipo === "interna" ? "Entre unidades" : `Para ${t.destino_externo}`}
+                      </Link>
+                      <span className="ml-2 text-ink-muted">
+                        {{ pendente: "aguardando o destino", concluida: "concluída", recusada: "recusada", cancelada: "cancelada" }[t.situacao]}
+                        {" · "}
+                        {formatoMomento.format(new Date(t.criado_em))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {transfere && membro.situacao !== "transferido" && !transferencias.some((t) => t.situacao === "pendente") && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <Link href={`/painel/transferencias/nova?membro=${membro.id}`} className={classesDeBotao("secundario")}>
+                    Transferir membro
+                  </Link>
+                </div>
+              )}
+            </Cartao>
+          )}
+
           {edita && (
             <Cartao titulo="Situação">
               <Formulario acao={alterarSituacao.bind(null, membro.id)} rotuloBotao={ativo ? "Inativar membro" : "Reativar membro"} variante={ativo ? "perigo" : "primario"}>
@@ -221,7 +257,7 @@ export default async function MembroPage({ params }: { params: Promise<{ id: str
                   <ul className="space-y-2 text-sm">
                     {historico.map((h) => (
                       <li key={h.id}>
-                        <span className="font-medium">{h.situacao_nova === "inativo" ? "Inativado" : "Reativado"}</span>
+                        <span className="font-medium">{{ inativo: "Inativado", transferido: "Transferido", ativo: "Reativado" }[h.situacao_nova] ?? h.situacao_nova}</span>
                         <span className="text-ink-muted">
                           {" "}
                           em {formatoMomento.format(new Date(h.criado_em))}

@@ -43,10 +43,10 @@ export function PainelShell({
   );
 
   return (
-    <div className="min-h-dvh bg-canvas lg:flex">
-      <aside className="hidden w-72 shrink-0 bg-brand-800 lg:fixed lg:inset-y-0 lg:flex lg:flex-col">{menu}</aside>
+    <div className="min-h-dvh bg-canvas lg:flex print:bg-white">
+      <aside className="hidden w-72 shrink-0 bg-brand-800 lg:fixed lg:inset-y-0 lg:flex lg:flex-col print:hidden lg:print:hidden">{menu}</aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-brand-800 px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-brand-800 px-4 lg:hidden print:hidden">
         <Logo claro />
         <button
           type="button"
@@ -76,7 +76,7 @@ export function PainelShell({
         </div>
       )}
 
-      <main className="min-w-0 flex-1 lg:pl-72">
+      <main className="min-w-0 flex-1 lg:pl-72 print:pl-0">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
       </main>
     </div>

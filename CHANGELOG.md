@@ -2,6 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.0] — 17/12/2026 — Fase 7: Transferências
+
+### Adicionado
+
+- Transferência de membros entre unidades: a origem pede, o destino aceita ou recusa com motivo, e a origem pode cancelar enquanto está pendente.
+- Saída para outra igreja, com o membro passando a "transferido" e carta de transferência para imprimir.
+- Cartão "Transferências" na ficha do membro, filtro "Transferidos" na lista e item "Transferências" no menu.
+
+### Alterado
+
+- Mudar o membro de igreja continua bloqueado na edição do cadastro; agora só a transferência aceita faz isso.
+- Funções em exercício são encerradas na data da transferência.
+
+### Segurança
+
+- A tabela de transferências só aceita gravação pelas funções, que conferem a edição na origem (pedir, cancelar, saída) ou no destino (aceitar, recusar).
+- Antes de aceitar, o destino vê só dados básicos, por função; a ficha completa só depois. Auditoria só com os nomes dos campos.
+
 ## [0.6.0] — 17/12/2026 — Fase 6: Documentos e licenças
 
 ### Adicionado

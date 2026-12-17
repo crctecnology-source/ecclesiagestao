@@ -13,7 +13,7 @@ function falha(contexto: string, erro: { message: string }): never {
   throw new Error(`Falha ao ler ${contexto}: ${erro.message}`);
 }
 
-export type Membro = { id: string; unidade_id: string; nome: string; membro_desde: string | null; situacao: "ativo" | "inativo" };
+export type Membro = { id: string; unidade_id: string; nome: string; membro_desde: string | null; situacao: "ativo" | "inativo" | "transferido" };
 export type DadosPessoais = {
   data_nascimento: string | null;
   sexo: string | null;

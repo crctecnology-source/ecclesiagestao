@@ -23,7 +23,7 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
   const [{ organizacao }, filtros] = await Promise.all([exigirPermissao("membros", 1), searchParams]);
   const busca = textoDeBusca(filtros.busca);
   const unidadeId = filtros.unidade && /^[0-9a-f-]{36}$/.test(filtros.unidade) ? filtros.unidade : undefined;
-  const situacao = filtros.situacao === "inativo" || filtros.situacao === "todos" ? filtros.situacao : "ativo";
+  const situacao = filtros.situacao === "inativo" || filtros.situacao === "transferido" || filtros.situacao === "todos" ? filtros.situacao : "ativo";
 
   const [membros, totais, unidades, funcoes, vinculos, editaveis] = await Promise.all([
     listarMembros(organizacao.id, { busca, unidadeId, situacao: situacao === "todos" ? undefined : situacao }),
@@ -79,6 +79,7 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
           <select name="situacao" defaultValue={situacao} className={classeFiltro}>
             <option value="ativo">Ativos</option>
             <option value="inativo">Inativos</option>
+            <option value="transferido">Transferidos</option>
             <option value="todos">Todos</option>
           </select>
         </label>
@@ -101,7 +102,7 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
           { titulo: "Nome", valor: (m) => <LinkTexto href={`/painel/membros/${m.id}`}>{m.nome}</LinkTexto> },
           { titulo: "Unidade", valor: (m) => nomeUnidade.get(m.unidade_id) ?? "—" },
           { titulo: "Funções", valor: (m) => (funcoesDe.get(m.id) ?? []).join(", ") || "—" },
-          { titulo: "Situação", valor: (m) => (m.situacao === "ativo" ? <Selo cor="verde">Ativo</Selo> : <Selo>Inativo</Selo>) },
+          { titulo: "Situação", valor: (m) => (m.situacao === "ativo" ? <Selo cor="verde">Ativo</Selo> : m.situacao === "transferido" ? <Selo cor="azul">Transferido</Selo> : <Selo>Inativo</Selo>) },
         ]}
       />
     </>

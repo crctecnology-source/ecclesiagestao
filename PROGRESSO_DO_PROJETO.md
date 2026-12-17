@@ -2,6 +2,30 @@
 
 Atualizado em 17/12/2026.
 
+## Fase 7 — Transferências
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 17/12/2026)
+
+- Entre unidades da organização: a origem pede e o destino aceita ou recusa (com motivo). Só ao aceitar o membro muda de unidade.
+- Para outra igreja (fora do sistema): só o registro da saída, com a carta de transferência para imprimir. O membro passa a "transferido" e o cadastro fica no histórico. Entrada vinda de fora continua pelo cadastro normal.
+- Uma pessoa por vez; os familiares registrados na ficha aparecem como lembrete. As funções em exercício são encerradas na data da transferência.
+- Antes de aceitar, o destino vê só dados básicos (nome, nascimento, batismo, membro desde); a ficha completa só depois de aceitar.
+
+### Concluído
+
+- Migration `20261221100000_transferencias.sql`: `transferencias_membros`, situação "transferido" nos membros, a regra de mudança de igreja passando a aceitar só a transferência concluída, e as funções `unidades_para_transferencia`, `solicitar_transferencia`, `dados_para_transferencia`, `aceitar_transferencia`, `recusar_transferencia`, `cancelar_transferencia` e `registrar_saida_externa`.
+- Telas: `/painel/transferencias` (por situação, com aviso dos pedidos que aguardam a sua decisão), `/painel/transferencias/nova?membro=` (entre unidades ou para outra igreja), `/painel/transferencias/[id]` (pedido, dados básicos, aceitar, recusar, cancelar) e `/painel/transferencias/[id]/carta` (carta para imprimir). Na ficha do membro, o cartão "Transferências" com o histórico e o botão "Transferir membro"; na lista de membros, o filtro "Transferidos".
+- O menu do painel some na impressão.
+- Testes: `transferencias-db.test.ts` (11). Total: 256 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Aviso ao destino quando chega um pedido (módulo de Notificações). Hoje a lista de transferências mostra quantos pedidos aguardam a sua decisão.
+- Revisão do texto da carta de transferência pela igreja (`app/(painel)/painel/transferencias/[id]/carta/page.tsx`).
+- Transferência de família num único pedido.
+
 ## Fase 6 — Documentos e licenças
 
 **Situação:** concluída. Migration aplicada no Supabase real em 17/12/2026 (autorizada pelo Carlos) e validada nas telas e no banco.
