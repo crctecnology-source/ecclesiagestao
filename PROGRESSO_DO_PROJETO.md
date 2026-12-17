@@ -4,7 +4,7 @@ Atualizado em 16/12/2026.
 
 ## Fase 5 — Batismo
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas e no banco.
 
 ### Decisões (Carlos, 16/12/2026)
 
@@ -18,6 +18,29 @@ Atualizado em 16/12/2026.
 - Migration `20261219100000_batismo.sql` com RLS, privilégios por coluna, gatilhos de fluxo, auditoria e as funções públicas e de condução. Os links públicos ganharam a coluna `finalidade`.
 - Telas: `/painel/batismo` (inscrições por situação), `/painel/batismo/inscricoes/[id]` (dados, alertas, aprovar, recusar, preparação, celebração, registro, desistência), `/painel/batismo/celebracoes` (lista, nova, detalhe com candidatos, alterar, encerrar, cancelar) e `/painel/batismo/links`. O formulário público `/formulario/[codigo]` mostra o formulário certo para cada finalidade.
 - Testes: `batismo-db.test.ts` (23) e `batismo.test.ts` (9). Total: 224 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (16/12/2026)
+
+| Verificação | Resultado |
+| --- | --- |
+| Tabelas sem RLS / privilégios de `anon` em tabelas | 0 / 0 |
+| Funções que `anon` executa | `consultar_link_cadastro`, `enviar_solicitacao_cadastro`, `enviar_inscricao_batismo` |
+| Link da Fase 4 | ficou com finalidade "cadastro"; não aparece no batismo e o link de batismo dá 404 na secretaria |
+| Formulário sem login, menor sem responsável | recusado com os dois campos indicados; dados mantidos |
+| Menor com responsável | aceito; aceite registrado como "dado pelo responsável" |
+| Adulto só com e-mail | aceito |
+| Aprovação, preparação, celebração de hoje, agendamento | registram autor e data; aviso de preparação não concluída |
+| Registro sem escolha | recusado ("Escolha o que fazer no cadastro de membros") |
+| Registro criando membro | membro criado com nascimento, telefone e batismo |
+| Registro ligando a membro existente (sugerido pelo nome) | data do batismo foi para a ficha |
+| Cancelar celebração com batismos | recusado; encerrar funcionou (Realizada) |
+| Auditoria das inscrições | só nomes dos campos (`valores_registrados: false`) |
+
+Leitura por perfil (links de batismo / links de cadastro / celebrações / inscrições), simulada no banco e desfeita: adm.org 1/1/1/2, adm.igreja 1/1/1/2, resp.filial 1/1/1/2, consulta 1/1/1/0, secretaria (outra unidade) 0/0/0/0, financeiro 0, adm.org.b 0, plataforma 0.
+
+Não exercitados nas telas (cobertos pelos testes de banco): recusa, desistência, celebração futura, cancelamento sem batismos.
+
+Dados de teste deixados na organização "Teste Validação A": link "Inscrição para o batismo" (Filial Norte, ativo até 15/01/2027), celebração de 16/12/2026 (realizada), inscrições de Julia Menor Teste (membro criado) e Pedro Teste Norte (ligado ao membro existente, que agora tem batismo em 16/12/2026).
 
 ### Fica para depois
 
