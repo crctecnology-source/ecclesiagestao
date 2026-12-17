@@ -34,8 +34,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   experimental: {
-    // Comprovantes do financeiro vão por Server Action (até 5 MB + o formulário).
-    serverActions: { bodySizeLimit: "6mb" },
+    // Arquivos vão por Server Action: comprovantes (até 5 MB) e documentos
+    // (até 20 MB por envio). O proxy também guarda o corpo, então os dois limites andam juntos.
+    serverActions: { bodySizeLimit: "21mb" },
+    proxyClientMaxBodySize: "21mb",
   },
   turbopack: {
     rules: {

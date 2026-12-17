@@ -2,6 +2,26 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.6.0] — 17/12/2026 — Fase 6: Documentos e licenças
+
+### Adicionado
+
+- Documentos de cada unidade ou CNPJ, com tipo, título e observações; arquivamento com motivo e reativação.
+- Versões (renovações) com emissão, validade, número e arquivos; o vencimento é calculado pelo banco e a versão anterior fica no histórico.
+- Catálogo de tipos de documento por organização, com validade padrão e tipos sugeridos.
+- Lista com filtros (ativos, vencem em 60 dias, vencidos, arquivados) e resumo de vencimentos.
+- Item "Documentos" no menu.
+
+### Alterado
+
+- Conferência da assinatura dos arquivos em `lib/arquivos.ts` (financeiro e documentos); `Dados` passou para `components/ui/pagina.tsx`.
+- Limite do corpo das Server Actions e do proxy: 21 MB.
+
+### Segurança
+
+- Bucket privado `documentos`: leitura exige consulta no documento; envio exige edição, versão vigente de documento ativo e o arquivo já registrado. Sem alteração nem exclusão no Storage.
+- Documento de CNPJ segue o maior nível entre as unidades ligadas ao CNPJ; a unidade ou o CNPJ do documento não mudam.
+
 ## [0.5.0] — 16/12/2026 — Fase 5: Batismo
 
 ### Adicionado

@@ -74,6 +74,21 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - `registrar_batismo`: só a partir da data da celebração. Liga a um membro (a data vai para a ficha; recusa se a ficha já tem outra data), cria o membro com os dados da inscrição (recusa CPF já cadastrado) ou só registra. Ligar ou criar exige edição em membros na unidade.
 - Leitura: celebrações a partir de consulta no batismo; inscrições só a partir de edição.
 
+## Migrations da Fase 6
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261220100000_documentos.sql` | `tipos_documento`, `documentos`, `documento_versoes`, `documento_arquivos`, bucket privado `documentos`, `eclesia.nivel_documento`, `eclesia.nivel_no_documento`, `eclesia.vencimento` e `eclesia.pode_acessar_arquivo_documento` |
+
+### Documentos: regras no banco
+
+- `documentos`: de uma unidade **ou** de um CNPJ (nunca os dois); isso não muda. Tipo inativo e unidade inativa não recebem documentos novos. Arquivar exige motivo; reativar limpa o motivo.
+- `versao_atual`, `emitido_em` e `vence_em` do documento são copiados da versão vigente pelo banco; o usuário não os grava.
+- `documento_versoes`: o banco numera (1, 2, 3…), calcula o vencimento (emissão + dias, meses ou anos; sem validade = sem vencimento) e marca a anterior como substituída. Emissão no futuro é recusada; documento arquivado não recebe versão. Versão registrada não muda.
+- `documento_arquivos`: PDF, JPG ou PNG, até 10 MB; só a versão vigente de documento ativo recebe ou perde arquivos; arquivo só é marcado como removido.
+- Permissão (módulo `documentos`): documento de unidade usa o nível na unidade; documento de CNPJ, o maior nível entre as unidades do CNPJ. Consulta (1) lê; edição (2) cadastra, renova, envia e arquiva; o catálogo de tipos exige administração (3).
+- Auditoria completa nas quatro tabelas (documentos da organização, sem dados pessoais).
+
 ## Convenções
 
 - Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.

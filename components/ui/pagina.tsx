@@ -112,6 +112,20 @@ export function Tabela<T>({
   );
 }
 
+/** Lista de rótulo e valor (dados de um registro). */
+export function Dados({ linhas }: { linhas: [string, React.ReactNode][] }) {
+  return (
+    <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+      {linhas.map(([rotulo, valor]) => (
+        <div key={rotulo} className="contents">
+          <dt className="text-ink-muted">{rotulo}</dt>
+          <dd className="font-medium break-words text-ink">{valor}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function LinkTexto({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className="font-medium text-brand-700 hover:underline">

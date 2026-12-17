@@ -1,6 +1,31 @@
 # Progresso do projeto — Eclésia Gestão
 
-Atualizado em 16/12/2026.
+Atualizado em 17/12/2026.
+
+## Fase 6 — Documentos e licenças
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 17/12/2026)
+
+- O documento pertence a uma unidade (alvará, AVCB) ou a um CNPJ (estatuto, certidões), nunca aos dois; isso não muda depois.
+- Renovação cria uma nova versão com arquivos e validade próprios; a anterior fica no histórico como substituída e deixa de contar para o vencimento. Nada é apagado.
+- Catálogo de tipos por organização, com validade padrão em dias, meses ou anos (ou sem validade) e tipos sugeridos; a versão pode ajustar a validade.
+- Um ou mais arquivos por versão, em PDF, JPG ou PNG, até 10 MB cada (até 5 arquivos e 20 MB por envio), num bucket privado.
+
+### Concluído
+
+- Migration `20261220100000_documentos.sql`: `tipos_documento`, `documentos`, `documento_versoes`, `documento_arquivos`, bucket privado `documentos` e as políticas do Storage. Vencimento calculado pelo banco (emissão + validade).
+- Telas: `/painel/documentos` (filtros ativos, vencem em 60 dias, vencidos, arquivados, com resumo de vencimentos), `/painel/documentos/novo`, `/painel/documentos/[id]` (situação atual, arquivos, renovação, versões anteriores, dados, arquivar e reativar) e `/painel/documentos/tipos` (catálogo e tipos sugeridos). Arquivos abrem por `/painel/documentos/arquivos/[id]` (link temporário de 60 s).
+- A conferência da assinatura dos arquivos passou para `lib/arquivos.ts`, usada pelo financeiro e pelos documentos.
+- Limite do corpo das Server Actions e do proxy: 21 MB.
+- Testes: `documentos-db.test.ts` (15) e `documentos.test.ts` (6). Total: 245 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Avisos automáticos de vencimento (60, 30 e 15 dias) por e-mail ou no painel: módulo de Notificações. Hoje o painel mostra os vencidos e os que vencem em 60 dias.
+- **Hospedagem:** na Vercel o corpo de uma requisição é limitado a 4,5 MB, o que já afeta comprovantes de 5 MB e documentos de 10 MB. Antes de publicar, os envios precisam ir direto ao Storage por link assinado.
+- Relatório de documentos por unidade e CNPJ (módulo de Relatórios).
 
 ## Fase 5 — Batismo
 

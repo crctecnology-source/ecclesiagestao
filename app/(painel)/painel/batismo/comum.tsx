@@ -24,18 +24,7 @@ export function quando(c: Pick<Celebracao, "data" | "horario">): string {
   return c.horario ? `${formatarData(c.data)} às ${c.horario.slice(0, 5)}` : formatarData(c.data);
 }
 
-export function Dados({ linhas }: { linhas: [string, React.ReactNode][] }) {
-  return (
-    <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-      {linhas.map(([rotulo, valor]) => (
-        <div key={rotulo} className="contents">
-          <dt className="text-ink-muted">{rotulo}</dt>
-          <dd className="font-medium break-words text-ink">{valor}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+export { Dados } from "@/components/ui/pagina";
 
 /** Abas do batismo. */
 export function SubmenuBatismo({ atual, pendentes }: { atual: "inscricoes" | "celebracoes" | "links"; pendentes?: number }) {

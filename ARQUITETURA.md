@@ -42,6 +42,7 @@ lib/
   supabase/            clientes do navegador, do servidor e do proxy
   sessao.ts            ÚNICO ponto de usuário, organização ativa e permissões
   permissoes.ts        papéis, módulos e níveis (rótulos e checagens)
+  arquivos.ts          conferência de arquivos enviados (assinatura e nome)
   cnpj.ts, rotas.ts, formularios.ts, erros-banco.ts, env.ts, origem.ts
 supabase/migrations/   migrations SQL versionadas (AAAAMMDDHHMMSS_nome.sql)
 tests/

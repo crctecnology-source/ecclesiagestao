@@ -75,6 +75,13 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Nada é excluído: lançamentos são cancelados com motivo, e comprovantes são marcados como removidos (o arquivo fica guardado). Tudo passa pela auditoria.
 - Mês fechado bloqueia alterações no banco, não só na tela. Reabrir exige ser administrador da organização e informar o motivo.
 
+## Documentos e licenças
+
+- Arquivos ficam no bucket privado `documentos`, no caminho `organização/documento/versão/arquivo`. Para abrir, o servidor confere o acesso e gera um link de 60 segundos. Tipo conferido pela assinatura do conteúdo.
+- O Storage só aceita o envio de um arquivo já registrado em `documento_arquivos` por quem edita o documento; não há política de alteração nem de exclusão.
+- Documento de CNPJ: o acesso vem das unidades ligadas ao CNPJ (o administrador da organização vê todos). Unidade sem CNPJ não dá acesso aos documentos do CNPJ da sede.
+- Nada é excluído: versões antigas ficam como substituídas, arquivos como removidos e documentos como arquivados. Tudo passa pela auditoria.
+
 ## Links públicos: secretaria digital e batismo (acesso público)
 
 Os formulários públicos exigem que visitantes sem login enviem dados. Isso foi resolvido sem abrir nenhuma tabela ao público:

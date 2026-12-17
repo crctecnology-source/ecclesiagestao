@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { conteudoConfere, nomeDoArquivo } from "@/lib/arquivos";
 import { centavosParaDecimal } from "@/lib/dinheiro";
 import { mensagemDoErro } from "@/lib/erros-banco";
 import { errosPorCampo, lerCampos, type EstadoFormulario } from "@/lib/formularios";
@@ -196,23 +197,6 @@ export async function cancelarLancamento(id: string, _anterior: EstadoFormulario
 // Comprovantes (Storage privado "comprovantes")
 // -----------------------------------------------------------------------------
 
-/** Confere a assinatura do arquivo: o tipo informado pelo navegador não basta. */
-function conteudoConfere(bytes: Uint8Array, tipo: string): boolean {
-  const inicio = (...b: number[]) => b.every((v, i) => bytes[i] === v);
-  switch (tipo) {
-    case "application/pdf":
-      return inicio(0x25, 0x50, 0x44, 0x46); // %PDF
-    case "image/jpeg":
-      return inicio(0xff, 0xd8, 0xff);
-    case "image/png":
-      return inicio(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
-    case "image/webp":
-      return inicio(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
-    default:
-      return false;
-  }
-}
-
 export async function enviarComprovante(lancamentoId: string, _anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const contexto = await exigirNivel(2);
   if (!contexto) return SEM_PERMISSAO;
@@ -225,7 +209,7 @@ export async function enviarComprovante(lancamentoId: string, _anterior: EstadoF
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   if (!conteudoConfere(bytes, arquivo.type)) return { erros: { arquivo: ["O conteúdo do arquivo não corresponde ao tipo informado."] } };
 
-  const nome = arquivo.name.replace(/[\u0000-\u001f]/g, "").trim().slice(-200) || `comprovante.${extensao}`;
+  const nome = nomeDoArquivo(arquivo.name, `comprovante.${extensao}`);
   const caminho = `${organizacaoId}/${lancamentoId}/${randomUUID()}.${extensao}`;
   const supabase = await createSupabaseServerClient();
 

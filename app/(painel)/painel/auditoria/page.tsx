@@ -32,6 +32,10 @@ const NOME_TABELA: Record<string, string> = {
   solicitacoes_cadastro: "Solicitação de cadastro",
   celebracoes_batismo: "Celebração de batismo",
   inscricoes_batismo: "Inscrição para o batismo",
+  tipos_documento: "Tipo de documento",
+  documentos: "Documento",
+  documento_versoes: "Versão de documento",
+  documento_arquivos: "Arquivo de documento",
 };
 
 /** Registros de tabelas com dados pessoais guardam só os nomes dos campos (auditoria mínima). */
