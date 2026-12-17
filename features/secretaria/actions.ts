@@ -7,6 +7,7 @@ import { errosPorCampo, lerCampos, type EstadoFormulario } from "@/lib/formulari
 import { pode, type Nivel } from "@/lib/permissoes";
 import { exigirOrganizacao } from "@/lib/sessao";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { FINALIDADES, type Finalidade } from "./links";
 import { aprovacaoSchema, fimDoDia, linkSchema, recusaSchema } from "./schemas";
 
 /**
@@ -17,13 +18,13 @@ import { aprovacaoSchema, fimDoDia, linkSchema, recusaSchema } from "./schemas";
 const SEM_PERMISSAO: EstadoFormulario = { tipo: "erro", mensagem: "Você não tem permissão para esta operação." };
 const NAO_SALVO: EstadoFormulario = { tipo: "erro", mensagem: "Registro não encontrado ou sem permissão para alterá-lo." };
 
-async function exigirNivel(minimo: Nivel) {
+async function exigirNivel(minimo: Nivel, finalidade: Finalidade = "cadastro") {
   const contexto = await exigirOrganizacao();
-  return pode(contexto.organizacao.permissoes, "secretaria", minimo) ? contexto : null;
+  return pode(contexto.organizacao.permissoes, FINALIDADES[finalidade].modulo, minimo) ? contexto : null;
 }
 
-export async function criarLink(_anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
-  const contexto = await exigirNivel(2);
+export async function criarLink(finalidade: Finalidade, _anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const contexto = await exigirNivel(2, finalidade);
   if (!contexto) return SEM_PERMISSAO;
   const campos = lerCampos(formData, ["unidadeId", "titulo", "validoAte", "limiteEnvios"] as const);
   const r = linkSchema.safeParse(campos);
@@ -38,6 +39,7 @@ export async function criarLink(_anterior: EstadoFormulario, formData: FormData)
       titulo: r.data.titulo,
       expira_em: fimDoDia(r.data.validoAte),
       limite_envios: r.data.limiteEnvios,
+      finalidade,
     })
     .select("id");
   if (error) {
@@ -45,12 +47,12 @@ export async function criarLink(_anterior: EstadoFormulario, formData: FormData)
     return { tipo: "erro", mensagem: mensagemDoErro(error, "criarLink"), valores: campos };
   }
   if (!data?.length) return NAO_SALVO;
-  revalidatePath("/painel/secretaria", "layout");
-  redirect(`/painel/secretaria/links/${data[0].id}`);
+  revalidatePath(FINALIDADES[finalidade].base, "layout");
+  redirect(`${FINALIDADES[finalidade].base}/links/${data[0].id}`);
 }
 
-export async function desativarLink(id: string): Promise<EstadoFormulario> {
-  const contexto = await exigirNivel(2);
+export async function desativarLink(finalidade: Finalidade, id: string): Promise<EstadoFormulario> {
+  const contexto = await exigirNivel(2, finalidade);
   if (!contexto) return SEM_PERMISSAO;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -58,12 +60,13 @@ export async function desativarLink(id: string): Promise<EstadoFormulario> {
     .update({ situacao: "desativado" })
     .eq("id", id)
     .eq("organizacao_id", contexto.organizacao.id)
+    .eq("finalidade", finalidade)
     .eq("situacao", "ativo")
     .select("id");
   if (error) return { tipo: "erro", mensagem: mensagemDoErro(error, "desativarLink") };
   if (!data?.length) return NAO_SALVO;
-  revalidatePath("/painel/secretaria", "layout");
-  return { tipo: "sucesso", mensagem: "Link desativado. Quem abrir o link verá que ele não recebe mais cadastros." };
+  revalidatePath(FINALIDADES[finalidade].base, "layout");
+  return { tipo: "sucesso", mensagem: "Link desativado. Quem abrir o link verá que ele não recebe mais envios." };
 }
 
 export async function aprovarSolicitacao(id: string, _anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {

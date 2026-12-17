@@ -59,6 +59,21 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - `aprovar_solicitacao_cadastro` cria o membro e os dados pessoais (com o analista como autor) e liga a solicitação ao membro. Recusa CPF já cadastrado.
 - Leitura: links a partir de consulta na secretaria (unidade do link); solicitações só a partir de edição.
 
+## Migrations da Fase 5
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261219100000_batismo.sql` | `finalidade` nos links públicos (cadastro ou batismo), `celebracoes_batismo`, `inscricoes_batismo`, `eclesia.hoje()` (data em Brasília) e as funções `enviar_inscricao_batismo` (pública), `duplicidades_da_inscricao`, `aprovar_inscricao_batismo`, `recusar_inscricao_batismo`, `registrar_preparacao_batismo`, `agendar_inscricao_batismo`, `desistir_inscricao_batismo`, `registrar_batismo`, `encerrar_celebracao_batismo`, `cancelar_celebracao_batismo` |
+
+### Batismo: regras no banco
+
+- Links públicos: a coluna `finalidade` não muda; as políticas usam o módulo da finalidade (`eclesia.modulo_do_link`): `secretaria` para cadastro, `batismo` para inscrição.
+- `inscricoes_batismo`: nascimento obrigatório, telefone ou e-mail, relação com a igreja. Menor de 18 anos exige responsável (nome e telefone) e o aceite fica como dado por ele. Entra só pela função pública (sempre pendente); os dados enviados nunca mudam.
+- Situações: pendente → aprovada ou recusada (motivo); aprovada → batizada ou desistiu (motivo). Recusada, desistiu e batizada não mudam mais. Preparação concluída (data entre a inscrição e hoje) e celebração só para aprovadas.
+- `celebracoes_batismo`: data até 2 anos à frente; agendada → realizada (encerrar, a partir da data; quem ficou sem registro volta a aguardar) ou cancelada (motivo; só sem batismos registrados). Realizada ou cancelada não muda; a unidade nunca muda.
+- `registrar_batismo`: só a partir da data da celebração. Liga a um membro (a data vai para a ficha; recusa se a ficha já tem outra data), cria o membro com os dados da inscrição (recusa CPF já cadastrado) ou só registra. Ligar ou criar exige edição em membros na unidade.
+- Leitura: celebrações a partir de consulta no batismo; inscrições só a partir de edição.
+
 ## Convenções
 
 - Chave primária UUID (`gen_random_uuid()`); só a auditoria usa `bigint identity`.
@@ -130,9 +145,9 @@ Todas usam `security definer`, `search_path = ''` e nomes qualificados. A identi
 
 ## Auditoria
 
-Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma todas as tabelas do financeiro, `funcoes_ministeriais` e `links_cadastro`. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
+Gatilho `registrar_auditoria` (AFTER INSERT/UPDATE/DELETE) em organizações, denominações, CNPJs, igrejas, unidades, vínculos, acessos, permissões individuais, convites, administradores da plataforma todas as tabelas do financeiro, `funcoes_ministeriais`, `links_cadastro` e `celebracoes_batismo`. Guarda o usuário, a tabela, o registro, a operação e os dados antes e depois. O hash do token nunca é guardado, e alterações que só mudam o carimbo não geram registro. A tabela é imutável: UPDATE, DELETE e TRUNCATE são bloqueados por gatilho.
 
-Nas tabelas com dados pessoais de membros e em `solicitacoes_cadastro`, o gatilho é `registrar_auditoria_minima`: guarda quem, quando, a tabela, o registro e **só os nomes dos campos alterados** (`campos_alterados`, `valores_registrados: false`), nunca os valores.
+Nas tabelas com dados pessoais de membros e em `solicitacoes_cadastro` e `inscricoes_batismo`, o gatilho é `registrar_auditoria_minima`: guarda quem, quando, a tabela, o registro e **só os nomes dos campos alterados** (`campos_alterados`, `valores_registrados: false`), nunca os valores.
 
 ## Testes do banco
 
@@ -142,5 +157,6 @@ Nas tabelas com dados pessoais de membros e em `solicitacoes_cadastro`, o gatilh
 - `tests/unit/isolamento-db.test.ts`: isolamento entre organizações e unidades, perfis, hierarquia, convites, integridade e auditoria.
 - `tests/unit/financeiro-db.test.ts`: permissões do financeiro por perfil, isolamento, regras do livro caixa, fechamento mensal, comprovantes no Storage e relatórios.
 - `tests/unit/membros-db.test.ts`: o que cada perfil vê e altera em membros, CPF (mesma regra da aplicação), situação com motivo e histórico, familiares, funções e auditoria sem valores pessoais.
+- `tests/unit/batismo-db.test.ts`: links por finalidade, inscrição sem login (aceite, contato, menores com responsável, nunca cria membro), quem lê, aprovação manual, preparação, agendamento, registro (ligar, criar, CPF duplicado, data já existente), encerrar e cancelar celebração, desistência e auditoria sem valores.
 - `tests/unit/secretaria-db.test.ts`: links (código, validade, limite, desativação), envio sem login (aceite, validação, limite por hora, nunca cria membro), quem lê as solicitações, aprovação, recusa, duplicados e auditoria sem valores.
 - `tests/unit/cnpj.test.ts`: a regra de CNPJ da aplicação e a do banco dão o mesmo resultado.

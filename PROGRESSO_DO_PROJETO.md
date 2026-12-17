@@ -2,6 +2,30 @@
 
 Atualizado em 16/12/2026.
 
+## Fase 5 — Batismo
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 16/12/2026)
+
+- Ao registrar o batismo: ligar a um membro existente ou criar o membro, por escolha de quem registra; nada é criado sozinho.
+- Organização por celebração (data, local, unidade), com "preparação concluída" por candidato.
+- Menores de 18 anos podem se inscrever, com nome e telefone do responsável legal e o aceite dado por ele.
+- Formulário com dados essenciais (nome, nascimento, CPF opcional, telefone ou e-mail, relação com a igreja, mensagem).
+
+### Concluído
+
+- Migration `20261219100000_batismo.sql` com RLS, privilégios por coluna, gatilhos de fluxo, auditoria e as funções públicas e de condução. Os links públicos ganharam a coluna `finalidade`.
+- Telas: `/painel/batismo` (inscrições por situação), `/painel/batismo/inscricoes/[id]` (dados, alertas, aprovar, recusar, preparação, celebração, registro, desistência), `/painel/batismo/celebracoes` (lista, nova, detalhe com candidatos, alterar, encerrar, cancelar) e `/painel/batismo/links`. O formulário público `/formulario/[codigo]` mostra o formulário certo para cada finalidade.
+- Testes: `batismo-db.test.ts` (23) e `batismo.test.ts` (9). Total: 224 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Inscrição feita pela secretaria dentro do painel (hoje só pelo link público).
+- Turmas de preparação com aulas e presença.
+- Aviso à igreja quando chega uma inscrição (módulo de Notificações).
+- Revisão jurídica do texto do aceite do batismo (`lib/consentimento.ts`).
+
 ## Fase 4 — Secretaria digital
 
 **Situação:** concluída. Migration aplicada no Supabase real em 16/12/2026 (autorizada pelo Carlos) e validada nas telas e no banco.

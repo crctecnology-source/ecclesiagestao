@@ -111,10 +111,11 @@ describe("envio público (sem login)", () => {
     expect(erro).toMatch(/permission denied/);
   });
 
-  it("consulta o link pelo código e vê só título, organização, unidade e situação", async () => {
+  it("consulta o link pelo código e vê só título, finalidade, organização, unidade e situação", async () => {
     const { rows } = await comoUsuario(db, null, (tx) => tx.query<{ r: Record<string, unknown> }>("select public.consultar_link_cadastro($1) as r", [linkS1.codigo]));
-    expect(Object.keys(rows[0].r).sort()).toEqual(["organizacao", "situacao", "titulo", "unidade"]);
+    expect(Object.keys(rows[0].r).sort()).toEqual(["finalidade", "organizacao", "situacao", "titulo", "unidade"]);
     expect(rows[0].r.situacao).toBe("aberto");
+    expect(rows[0].r.finalidade).toBe("cadastro");
     const nada = await comoUsuario(db, null, (tx) => tx.query<{ r: unknown }>("select public.consultar_link_cadastro($1) as r", ["f".repeat(64)]));
     expect(nada.rows[0].r).toBeNull();
   });

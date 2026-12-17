@@ -2,6 +2,25 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.5.0] — 16/12/2026 — Fase 5: Batismo
+
+### Adicionado
+
+- Links públicos de inscrição para o batismo (mesmas regras de validade e limite dos links da secretaria).
+- Formulário público de inscrição com dados essenciais, responsável legal para menores de 18 anos e aceite LGPD.
+- Condução das inscrições: aprovação ou recusa (com motivo), preparação concluída, agendamento em celebração, registro do batismo realizado e desistência.
+- Celebrações de batismo por unidade (data, horário, local), com encerramento e cancelamento.
+- Ao registrar o batismo: ligar a um membro (a data vai para a ficha), criar o membro ou só registrar, sempre por escolha de quem registra.
+
+### Alterado
+
+- Telas de links públicos compartilhadas entre secretaria e batismo (`components/links/telas.tsx`); o link desativado deixa de mostrar o endereço.
+
+### Segurança
+
+- Uma terceira função pública (`enviar_inscricao_batismo`), que só aceita links de batismo; a lista fechada do teste de conformidade foi atualizada.
+- Inscrições de batismo nunca são aprovadas automaticamente; menores exigem responsável.
+
 ## [0.4.0] — 16/12/2026 — Fase 4: Secretaria digital
 
 ### Adicionado

@@ -5,7 +5,7 @@
 1. **O banco decide.** Toda tabela tem RLS. Tela, menu e Server Actions repetem as checagens para dar uma boa experiência, mas a regra final é a do PostgreSQL.
 2. **Sem chave secreta na aplicação.** Não há cliente com `service_role`. `lib/env.ts` recusa chaves secretas em variáveis `NEXT_PUBLIC_`.
 3. **Identidade só do token.** As funções usam `auth.uid()`. Nenhuma informação de autorização vem do navegador (a organização ativa é conferida contra os vínculos ativos).
-4. **Privilégio mínimo.** `anon` não tem nenhum privilégio em tabelas e só executa as duas funções públicas da secretaria digital (abaixo). `authenticated` recebe só as colunas necessárias: por exemplo, não pode alterar `organizacao_id`, `cnpj` nem `igreja_id`, e não pode ler `convites.token_hash`.
+4. **Privilégio mínimo.** `anon` não tem nenhum privilégio em tabelas e só executa as três funções públicas dos links (abaixo). `authenticated` recebe só as colunas necessárias: por exemplo, não pode alterar `organizacao_id`, `cnpj` nem `igreja_id`, e não pode ler `convites.token_hash`.
 5. **Nada de exclusão de histórico.** Registros são inativados, a exclusão é bloqueada por gatilho e a auditoria é imutável.
 
 ## Perfis de acesso
@@ -75,17 +75,24 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Nada é excluído: lançamentos são cancelados com motivo, e comprovantes são marcados como removidos (o arquivo fica guardado). Tudo passa pela auditoria.
 - Mês fechado bloqueia alterações no banco, não só na tela. Reabrir exige ser administrador da organização e informar o motivo.
 
-## Secretaria digital (acesso público)
+## Links públicos: secretaria digital e batismo (acesso público)
 
 Os formulários públicos exigem que visitantes sem login enviem dados. Isso foi resolvido sem abrir nenhuma tabela ao público:
 
-- `anon` executa só duas funções: `consultar_link_cadastro(codigo)` (título, organização, unidade e situação do link) e `enviar_solicitacao_cadastro(codigo, dados, aceite, versão)`. O teste de conformidade tem a lista fechada dessas funções; qualquer outra aberta ao público faz o teste falhar.
+- `anon` executa só três funções: `consultar_link_cadastro(codigo)` (título, finalidade, organização, unidade e situação do link), `enviar_solicitacao_cadastro(codigo, dados, aceite, versão)` e `enviar_inscricao_batismo(codigo, dados, aceite, versão)`. Cada função de envio só aceita links da própria finalidade. O teste de conformidade tem a lista fechada dessas funções; qualquer outra aberta ao público faz o teste falhar.
 - O código do link tem 64 caracteres aleatórios, gerados pelo banco. Código inexistente não revela nada.
 - O envio só é aceito com link ativo, dentro da validade (no máximo 1 ano), dentro do limite de envios (opcional) e com no máximo 30 envios por hora por link. A aplicação tem também um campo invisível contra robôs.
 - O envio vira uma solicitação **pendente**; nunca cria membro. Aprovar exige edição na secretaria (unidade do link) e edição em membros (unidade escolhida). Recusar exige motivo.
 - O público não fica sabendo se a pessoa já é membro. Quem analisa vê o alerta de possível duplicado (CPF, e-mail, nome e nascimento, outras pendentes) sem ver dados de unidades a que não tem acesso. CPF já cadastrado não pode ser aprovado.
 - Solicitações têm dados pessoais: só quem tem edição na secretaria da unidade lê. A auditoria guarda só os nomes dos campos.
 - O aceite do uso dos dados (LGPD) é obrigatório e fica registrado com data e versão do texto (`lib/consentimento.ts`).
+
+### Batismo
+
+- Inscrição pelo link nunca é aprovada sozinha: aprovar, recusar (com motivo), registrar preparação, agendar e registrar o batismo são feitos por quem tem edição no módulo de batismo da unidade, e cada passo grava quem fez e quando.
+- Ao registrar o batismo, ligar a um membro ou criar um membro exige também edição em membros na unidade dele. Nada no cadastro de membros muda sem a escolha de quem registra.
+- **Menores de 18 anos** (LGPD, art. 14): o banco calcula a idade pela data de nascimento e exige nome e telefone do responsável legal; o aceite fica registrado como dado pelo responsável.
+- Inscrições (dados pessoais, inclusive de menores) só para quem edita o batismo na unidade; consulta vê só links e celebrações. A auditoria das inscrições guarda só os nomes dos campos.
 
 ## LGPD
 
@@ -94,6 +101,7 @@ Os formulários públicos exigem que visitantes sem login enviem dados. Isso foi
 - A auditoria guarda dados alterados das tabelas de estrutura, acesso e financeiro. Nas tabelas de membros com dados pessoais, guarda só os nomes dos campos alterados, sem valores (decisão do Carlos, Fase 3).
 - Membros (Fase 3): o perfil consulta vê só nome, unidade, situação e funções ministeriais. Contato, endereço, CPF, família e histórico de situação exigem edição na unidade, e isso é aplicado pela RLS. CPF é opcional e RG não é coletado (minimização). Inativar exige motivo e fica no histórico.
 - Fase 4: consentimento registrado nos formulários públicos (data e versão do texto). O texto precisa de revisão jurídica.
+- Fase 5: no batismo, o aceite de menores é dado pelo responsável legal e registrado assim.
 - **Pendente para fases futuras:** termo de uso e política de privacidade, revisão jurídica do texto do aceite e procedimento de exclusão ou anonimização a pedido do titular. Hoje um usuário com vínculo não pode ser excluído do Auth, pois o histórico é preservado.
 
 ## Checklist para cada nova tabela

@@ -30,6 +30,7 @@ components/
   layout/              logo, ícones, PainelShell (menu lateral e menu do celular)
   ui/                  Formulario/Campo/Selecao/Caixas, tabela, cartões, selos
   formularios/         campos compartilhados (endereço)
+  links/               telas de links públicos (secretaria e batismo)
 config/
   site.ts              nome, slogan e descrição
   navegacao.ts         itens do menu e nível mínimo de cada um

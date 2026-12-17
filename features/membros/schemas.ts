@@ -14,7 +14,7 @@ const opcao = (lista: readonly { valor: string }[], mensagem: string) =>
     .transform((v) => (v === "" ? null : v));
 
 /** Data real no formato AAAA-MM-DD, a partir de 1900 (nascimentos antigos são válidos aqui). */
-function dataReal(v: string): boolean {
+export function dataReal(v: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const [a, m, d] = v.split("-").map(Number);
   const data = new Date(Date.UTC(a, m - 1, d));

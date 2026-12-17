@@ -1,7 +1,9 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
+import type { Modulo } from "@/lib/permissoes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { Finalidade } from "./links";
 
 /**
  * Leituras da secretaria digital, com a sessão do usuário (RLS): links a partir
@@ -64,21 +66,22 @@ export type Duplicidades = {
 
 const COLUNAS_LINK = "id, unidade_id, titulo, codigo, expira_em, limite_envios, envios, situacao, criado_em";
 
-export async function listarLinks(organizacaoId: string): Promise<LinkCadastro[]> {
+export async function listarLinks(organizacaoId: string, finalidade: Finalidade): Promise<LinkCadastro[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("links_cadastro")
     .select(COLUNAS_LINK)
     .eq("organizacao_id", organizacaoId)
+    .eq("finalidade", finalidade)
     .order("criado_em", { ascending: false })
     .limit(200);
   if (error) falha("os links", error);
   return (data ?? []) as LinkCadastro[];
 }
 
-export async function lerLink(organizacaoId: string, id: string): Promise<LinkCadastro> {
+export async function lerLink(organizacaoId: string, id: string, finalidade: Finalidade): Promise<LinkCadastro> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from("links_cadastro").select(COLUNAS_LINK).eq("organizacao_id", organizacaoId).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("links_cadastro").select(COLUNAS_LINK).eq("organizacao_id", organizacaoId).eq("finalidade", finalidade).eq("id", id).maybeSingle();
   if (error) falha("o link", error);
   if (!data) notFound();
   return data as LinkCadastro;
@@ -132,7 +135,7 @@ export async function lerDuplicidades(id: string): Promise<Duplicidades> {
 }
 
 /** Unidades em que o usuário tem pelo menos o nível pedido no módulo. */
-export async function unidadesComNivel(organizacaoId: string, modulo: "secretaria" | "membros", nivelMinimo: number): Promise<Set<string>> {
+export async function unidadesComNivel(organizacaoId: string, modulo: Modulo, nivelMinimo: number): Promise<Set<string>> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("minhas_unidades_com_nivel", {
     p_organizacao_id: organizacaoId,
@@ -143,7 +146,7 @@ export async function unidadesComNivel(organizacaoId: string, modulo: "secretari
   return new Set(((data ?? []) as { unidade_id: string }[]).map((l) => l.unidade_id));
 }
 
-export type LinkPublico = { titulo: string; organizacao: string; unidade: string; situacao: "aberto" | "expirado" | "esgotado" | "indisponivel" };
+export type LinkPublico = { titulo: string; finalidade: Finalidade; organizacao: string; unidade: string; situacao: "aberto" | "expirado" | "esgotado" | "indisponivel" };
 
 /** Para a página pública (sem login): só o que o banco libera pelo código. */
 export async function consultarLinkPublico(codigo: string): Promise<LinkPublico | null> {

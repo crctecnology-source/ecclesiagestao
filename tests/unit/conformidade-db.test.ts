@@ -36,7 +36,7 @@ describe("conformidade de segurança", () => {
     expect(rows).toEqual([]);
   });
 
-  it("anon só executa as funções públicas da secretaria digital (que exigem o código do link)", async () => {
+  it("anon só executa as funções públicas dos links (secretaria e batismo, que exigem o código do link)", async () => {
     const { rows } = await db.query<{ funcao: string }>(`
       select n.nspname || '.' || p.proname as funcao
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -45,7 +45,11 @@ describe("conformidade de segurança", () => {
         and has_function_privilege('anon', p.oid, 'EXECUTE')
       order by 1`);
     // Lista fechada: qualquer função nova aberta ao público precisa entrar aqui de propósito.
-    expect(rows.map((r) => r.funcao)).toEqual(["public.consultar_link_cadastro", "public.enviar_solicitacao_cadastro"]);
+    expect(rows.map((r) => r.funcao)).toEqual([
+      "public.consultar_link_cadastro",
+      "public.enviar_inscricao_batismo",
+      "public.enviar_solicitacao_cadastro",
+    ]);
   });
 
   it("toda função security definer fixa o search_path", async () => {

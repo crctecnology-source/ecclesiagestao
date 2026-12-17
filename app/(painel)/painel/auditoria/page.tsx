@@ -28,8 +28,10 @@ const NOME_TABELA: Record<string, string> = {
   membros_familiares: "Familiar de membro",
   membro_funcoes: "Função de membro",
   membros_situacoes: "Situação de membro",
-  links_cadastro: "Link público de cadastro",
+  links_cadastro: "Link público",
   solicitacoes_cadastro: "Solicitação de cadastro",
+  celebracoes_batismo: "Celebração de batismo",
+  inscricoes_batismo: "Inscrição para o batismo",
 };
 
 /** Registros de tabelas com dados pessoais guardam só os nomes dos campos (auditoria mínima). */
