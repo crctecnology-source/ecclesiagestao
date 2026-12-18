@@ -1,6 +1,26 @@
 # Progresso do projeto — Eclésia Gestão
 
-Atualizado em 17/12/2026.
+Atualizado em 18/12/2026.
+
+## Preparação para publicação
+
+**Situação:** código pronto e testado localmente (PGlite). A migration `20261224100000_envio_direto_arquivos.sql` **ainda não foi aplicada** no projeto de testes; o envio direto ainda não foi testado no navegador com o Storage real. Nada foi publicado.
+
+### Decisões (Carlos, 18/12/2026)
+
+- Vercel; repositório privado no GitHub criado pelo Carlos; endereço da Vercel no início; projeto novo no Supabase para produção (o atual continua como testes).
+
+### Feito
+
+- Envio direto de arquivos ao Storage (documentos até 10 MB e comprovantes até 5 MB), sem passar pelo limite de 4,5 MB da Vercel.
+- Conferência do que não vai para o repositório (`.env.local`, senhas das contas de teste, `supabase/.temp`).
+- `DEPLOY.md` com o roteiro passo a passo.
+- 278 testes passando, tipos, lint e build sem erro.
+
+### Pendente
+
+- Aplicar a migration no projeto de testes (com autorização) e testar no navegador: documento com PDF de mais de 4,5 MB, renovação com arquivo, comprovante, arquivo com conteúdo trocado e perfis sem permissão.
+- Seguir o `DEPLOY.md` (cada passo externo com autorização).
 
 ## Fase 9 — Relatórios (membros)
 

@@ -3,7 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { conteudoConfere, nomeDoArquivo } from "@/lib/arquivos";
+import { nomeDoArquivo } from "@/lib/arquivos";
+import { conteudoEnviadoConfere, lerDescricoes, linksDeEnvio } from "@/lib/envio-direto";
 import { centavosParaDecimal } from "@/lib/dinheiro";
 import { mensagemDoErro } from "@/lib/erros-banco";
 import { errosPorCampo, lerCampos, type EstadoFormulario } from "@/lib/formularios";
@@ -201,41 +202,55 @@ export async function enviarComprovante(lancamentoId: string, _anterior: EstadoF
   const contexto = await exigirNivel(2);
   if (!contexto) return SEM_PERMISSAO;
   const organizacaoId = contexto.organizacao.id;
-  const arquivo = formData.get("arquivo");
-  if (!(arquivo instanceof File) || arquivo.size === 0) return { erros: { arquivo: ["Escolha um arquivo."] } };
-  const extensao = TIPOS_COMPROVANTE[arquivo.type];
+  const [arquivo, ...outros] = lerDescricoes(formData, "arquivo");
+  if (!arquivo || arquivo.tamanho <= 0 || outros.length) return { erros: { arquivo: ["Escolha um arquivo."] } };
+  const extensao = TIPOS_COMPROVANTE[arquivo.tipo];
   if (!extensao) return { erros: { arquivo: ["Envie PDF, JPG, PNG ou WEBP."] } };
-  if (arquivo.size > TAMANHO_MAXIMO_COMPROVANTE) return { erros: { arquivo: ["O arquivo passa de 5 MB."] } };
-  const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  if (!conteudoConfere(bytes, arquivo.type)) return { erros: { arquivo: ["O conteúdo do arquivo não corresponde ao tipo informado."] } };
+  if (arquivo.tamanho > TAMANHO_MAXIMO_COMPROVANTE) return { erros: { arquivo: ["O arquivo passa de 5 MB."] } };
 
-  const nome = nomeDoArquivo(arquivo.name, `comprovante.${extensao}`);
   const caminho = `${organizacaoId}/${lancamentoId}/${randomUUID()}.${extensao}`;
   const supabase = await createSupabaseServerClient();
-
-  // Primeiro o registro (o banco confere permissão, lançamento ativo e mês aberto),
-  // depois o arquivo (a política do Storage confere de novo).
+  // Registro pendente (o banco confere permissão, lançamento ativo e mês aberto);
+  // o navegador envia o arquivo direto ao Storage e a confirmação o ativa.
   const { data, error } = await supabase
     .from("lancamento_anexos")
     .insert({
       organizacao_id: organizacaoId,
       lancamento_id: lancamentoId,
       caminho,
-      nome_arquivo: nome,
-      tipo_mime: arquivo.type,
-      tamanho: arquivo.size,
+      nome_arquivo: nomeDoArquivo(arquivo.nome, `comprovante.${extensao}`),
+      tipo_mime: arquivo.tipo,
+      tamanho: arquivo.tamanho,
     })
     .select("id");
   if (error) return { tipo: "erro", mensagem: mensagemDoErro(error, "enviarComprovante") };
   if (!data?.length) return NAO_SALVO;
+  const envioDireto = await linksDeEnvio("comprovantes", [{ id: data[0].id, caminho, indice: 0 }]);
+  if (!envioDireto) return { tipo: "erro", mensagem: "Não foi possível preparar o envio do arquivo. Tente novamente." };
+  return { envioDireto };
+}
 
-  const envio = await supabase.storage.from("comprovantes").upload(caminho, bytes, { contentType: arquivo.type, upsert: false });
-  if (envio.error) {
-    console.error("[enviarComprovante] storage", envio.error.message);
-    await supabase.from("lancamento_anexos").update({ situacao: "removido" }).eq("id", data[0].id);
-    return { tipo: "erro", mensagem: "Não foi possível guardar o arquivo. Tente novamente." };
+/** Depois do envio pelo navegador: confere o comprovante e ativa (ou marca como removido). */
+export async function confirmarComprovante(lancamentoId: string, enviados: string[], falharam: string[]): Promise<EstadoFormulario> {
+  const contexto = await exigirNivel(2);
+  if (!contexto) return SEM_PERMISSAO;
+  const supabase = await createSupabaseServerClient();
+  const ids = [...enviados, ...falharam].filter((id) => /^[0-9a-f-]{36}$/.test(id)).slice(0, 5);
+  const { data: pendentes } = await supabase
+    .from("lancamento_anexos")
+    .select("id, caminho, tipo_mime, tamanho")
+    .eq("lancamento_id", lancamentoId)
+    .eq("situacao", "pendente")
+    .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  let ativos = 0;
+  for (const a of pendentes ?? []) {
+    const ok = enviados.includes(a.id) && (await conteudoEnviadoConfere("comprovantes", a.caminho, a.tipo_mime, a.tamanho));
+    const { error } = await supabase.from("lancamento_anexos").update({ situacao: ok ? "ativo" : "removido" }).eq("id", a.id);
+    if (error) console.error("[confirmarComprovante]", error.message);
+    if (ok && !error) ativos++;
   }
   revalidatePath(`/painel/financeiro/lancamentos/${lancamentoId}`);
+  if (!ativos) return { tipo: "erro", mensagem: "Não foi possível guardar o arquivo: ele não chegou ou o conteúdo não corresponde ao tipo. Tente novamente." };
   return { tipo: "sucesso", mensagem: "Comprovante anexado." };
 }
 

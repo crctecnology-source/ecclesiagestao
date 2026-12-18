@@ -326,8 +326,20 @@ describe("comprovantes no Storage", () => {
     expect(rows[0].public).toBe(false);
   });
 
-  it("quem edita o financeiro da unidade envia; os demais não", async () => {
-    expect(await erroAo(c.A.financeiro, enviar, [caminho(lancS1)])).toBeNull();
+  const registrarPendente = (tx: { query: (sql: string, p?: unknown[]) => Promise<unknown> }, lancamento: string, nome: string, tamanho = 1000) =>
+    tx.query(
+      `insert into public.lancamento_anexos (organizacao_id, lancamento_id, caminho, nome_arquivo, tipo_mime, tamanho)
+       values ($1, $2, $3, $4, 'application/pdf', $5)`,
+      [c.A.organizacaoId, lancamento, `${c.A.organizacaoId}/${lancamento}/${nome}`, nome, tamanho],
+    );
+
+  it("quem edita o financeiro da unidade envia, e só para comprovante registrado como pendente", async () => {
+    // Sem o registro pendente, nem quem edita consegue enviar.
+    expect(await erroAo(c.A.financeiro, enviar, [caminho(lancS1)])).toMatch(/row-level security/);
+    await simularComo(db, c.A.financeiro, async (tx) => {
+      await registrarPendente(tx, lancS1, "recibo.pdf");
+      await tx.query(enviar, [caminho(lancS1)]);
+    });
     expect(await erroAo(c.A.financeiro, enviar, [caminho(lancF1)])).toMatch(/row-level security/);
     expect(await erroAo(c.A.consulta, enviar, [caminho(lancS2)])).toMatch(/row-level security/);
     expect(await erroAo(c.B.admin, enviar, [caminho(lancS1)])).toMatch(/row-level security/);
@@ -347,6 +359,21 @@ describe("comprovantes no Storage", () => {
     expect(await ve(c.A.responsavel)).toBe(0);
     expect(await ve(c.A.consulta)).toBe(0);
     expect(await ve(c.B.admin)).toBe(0);
+  });
+
+  it("comprovante pendente só fica ativo com o objeto enviado com o mesmo tamanho e tipo", async () => {
+    await simularComo(db, c.A.financeiro, async (tx) => {
+      await registrarPendente(tx, lancS1, "conferido.pdf", 2048);
+      const nome = `${c.A.organizacaoId}/${lancS1}/conferido.pdf`;
+      const ativar = "update public.lancamento_anexos set situacao = 'ativo' where caminho = $1";
+      await tx.query("savepoint s");
+      await expect(tx.query(ativar, [nome])).rejects.toThrow(/não chegou/);
+      await tx.query("rollback to savepoint s");
+      await tx.query("insert into storage.objects (bucket_id, name, metadata) values ('comprovantes', $1, '{\"size\": 2048, \"mimetype\": \"application/pdf\"}')", [nome]);
+      await tx.query(ativar, [nome]);
+      const { rows } = await tx.query<{ situacao: string }>("select situacao from public.lancamento_anexos where caminho = $1", [nome]);
+      expect(rows[0].situacao).toBe("ativo");
+    });
   });
 
   it("registro do comprovante: só marca como removido; caminho precisa ser do lançamento", async () => {

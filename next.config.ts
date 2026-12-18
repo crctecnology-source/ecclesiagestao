@@ -34,10 +34,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   experimental: {
-    // Arquivos vão por Server Action: comprovantes (até 5 MB) e documentos
-    // (até 20 MB por envio). O proxy também guarda o corpo, então os dois limites andam juntos.
-    serverActions: { bodySizeLimit: "21mb" },
-    proxyClientMaxBodySize: "21mb",
+    // Arquivos vão do navegador direto ao Storage (lib/envio-direto.ts): as Server
+    // Actions recebem só texto. Limite abaixo dos 4,5 MB por requisição da Vercel.
+    serverActions: { bodySizeLimit: "1mb" },
   },
   turbopack: {
     rules: {

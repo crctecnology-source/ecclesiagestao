@@ -235,6 +235,31 @@ describe("arquivos", () => {
     expect(await ve(c.B.admin)).toBe(0);
   });
 
+  it("o arquivo nasce pendente e só fica ativo se o objeto chegou com o mesmo tamanho e tipo", async () => {
+    const ativar = () => erroAo(c.A.responsavel, "update public.documento_arquivos set situacao = 'ativo' where caminho = $1", [caminho(vigente)]);
+    const situacao = async () =>
+      (await db.query<{ situacao: string }>("select situacao from public.documento_arquivos where caminho = $1", [caminho(vigente)])).rows[0].situacao;
+    expect(await situacao()).toBe("pendente");
+    // O objeto existe, mas sem metadados que confiram (tamanho diferente).
+    await db.query("update storage.objects set metadata = '{\"size\": 999, \"mimetype\": \"application/pdf\"}' where name = $1", [caminho(vigente)]);
+    expect(await ativar()).toMatch(/não confere/);
+    await db.query("update storage.objects set metadata = '{\"size\": 1000, \"mimetype\": \"image/png\"}' where name = $1", [caminho(vigente)]);
+    expect(await ativar()).toMatch(/não confere/);
+    await db.query("update storage.objects set metadata = '{\"size\": 1000, \"mimetype\": \"application/pdf\"}' where name = $1", [caminho(vigente)]);
+    expect(await ativar()).toBeNull();
+    expect(await situacao()).toBe("ativo");
+    // Ativo não volta a pendente nem recebe novo envio pelo mesmo caminho.
+    expect(await erroAo(c.A.responsavel, "update public.documento_arquivos set situacao = 'pendente' where caminho = $1", [caminho(vigente)])).toMatch(/ativado/);
+    expect(await enviar(c.A.responsavel, caminho(vigente))).toMatch(/row-level security|duplicate key/);
+  });
+
+  it("arquivo pendente sem objeto não é ativado", async () => {
+    expect(await registrar(c.A.responsavel, vigente, "sem-envio.pdf")).toBeNull();
+    expect(
+      await erroAo(c.A.responsavel, "update public.documento_arquivos set situacao = 'ativo' where caminho like '%sem-envio.pdf'"),
+    ).toMatch(/não chegou/);
+  });
+
   it("arquivo só é marcado como removido; nunca apagado", async () => {
     expect(await erroAo(c.A.responsavel, "update public.documento_arquivos set nome_arquivo = 'x.pdf' where versao_id = $1", [vigente])).toMatch(/permission denied/);
     expect(await erroAo(c.A.responsavel, "update public.documento_arquivos set situacao = 'removido' where versao_id = $1", [vigente])).toBeNull();

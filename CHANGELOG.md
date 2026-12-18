@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.10.0] — 18/12/2026 — Preparação para publicação
+
+### Alterado
+
+- Documentos e comprovantes vão do navegador direto ao Storage do Supabase, por link de envio assinado. Assim a Vercel não limita os arquivos a 4,5 MB, e o servidor recebe só texto: o limite das Server Actions caiu de 21 MB para 1 MB.
+- Arquivo registrado começa como pendente e só fica ativo depois de conferido (tamanho e conteúdo no servidor; tamanho e tipo do objeto no banco).
+
+### Adicionado
+
+- `DEPLOY.md`: roteiro de publicação (GitHub privado, Supabase novo para produção, Vercel).
+
 ## [0.9.0] — 18/12/2026 — Fase 9: Relatório de membros
 
 ### Adicionado

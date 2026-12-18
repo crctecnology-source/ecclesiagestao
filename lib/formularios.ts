@@ -11,6 +11,14 @@ export type EstadoFormulario = {
   valores?: Record<string, string>;
   /** Dado extra devolvido em caso de sucesso (ex.: link de convite gerado). */
   dado?: string;
+  /** Links para o navegador enviar os arquivos direto ao Storage (ver lib/envio-direto.ts). */
+  envioDireto?: EnvioDireto;
+};
+
+export type EnvioDireto = {
+  bucket: string;
+  /** `indice`: posição do arquivo na seleção do usuário. */
+  envios: { id: string; caminho: string; token: string; indice: number }[];
 };
 
 export const ESTADO_INICIAL: EstadoFormulario = {};

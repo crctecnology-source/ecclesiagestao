@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Aviso, Campo, Formulario, Selecao } from "@/components/ui/formulario";
 import { CabecalhoPagina, Cartao, Dados, LinkTexto, Selo } from "@/components/ui/pagina";
 import { nomesDeUsuarios } from "@/features/batismo/consultas";
-import { arquivarDocumento, editarDocumento, enviarArquivos, reativarDocumento, registrarVersao, removerArquivo } from "@/features/documentos/actions";
+import { arquivarDocumento, editarDocumento, enviarArquivos, confirmarArquivos, reativarDocumento, registrarVersao, removerArquivo } from "@/features/documentos/actions";
 import { type Arquivo, alcanceDocumentos, editaDocumento, lerDocumento, listarArquivos, listarTipos, listarVersoes } from "@/features/documentos/consultas";
 import { ARQUIVOS_POR_ENVIO, OPCOES_VALIDADE, textoValidade } from "@/features/documentos/schemas";
 import { lerPessoaJuridica, lerUnidade } from "@/features/organizacao/consultas";
@@ -92,7 +92,12 @@ export default async function DocumentoPage({ params }: { params: Promise<{ id: 
               <ListaDeArquivos arquivos={arquivosDa(vigente.id)} removivel={edita && ativo} documentoId={documento.id} />
               {edita && ativo && (
                 <div className="mt-4 border-t border-line pt-4">
-                  <Formulario acao={enviarArquivos.bind(null, documento.id, vigente.id)} rotuloBotao="Anexar arquivos" variante="secundario">
+                  <Formulario
+                    acao={enviarArquivos.bind(null, documento.id, vigente.id)}
+                    envioDireto={{ campo: "arquivos", confirmar: confirmarArquivos.bind(null, documento.id) }}
+                    rotuloBotao="Anexar arquivos"
+                    variante="secundario"
+                  >
                     <Campo nome="arquivos" rotulo="Arquivos" type="file" multiple accept={ACEITOS} dica={DICA_ARQUIVOS} />
                   </Formulario>
                 </div>
@@ -138,7 +143,11 @@ export default async function DocumentoPage({ params }: { params: Promise<{ id: 
                       ? `A versão ${vigente.numero} passa a ser substituída e fica no histórico. Os vencimentos passam a seguir a nova.`
                       : "Informe a emissão e a validade do documento atual e anexe os arquivos."}
                   </p>
-                  <Formulario acao={registrarVersao.bind(null, documento.id)} rotuloBotao={vigente ? "Registrar renovação" : "Registrar versão"}>
+                  <Formulario
+                    acao={registrarVersao.bind(null, documento.id)}
+                    envioDireto={{ campo: "arquivos", confirmar: confirmarArquivos.bind(null, documento.id) }}
+                    rotuloBotao={vigente ? "Registrar renovação" : "Registrar versão"}
+                  >
                     <Campo nome="emitidoEm" rotulo="Data de emissão" type="date" required max={hoje} />
                     <div className="grid grid-cols-2 gap-3">
                       <Campo

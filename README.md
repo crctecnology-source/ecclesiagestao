@@ -20,6 +20,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL,
 | [SEGURANCA.md](SEGURANCA.md) | RLS, perfis de acesso, matriz de permissões, LGPD |
 | [PROGRESSO_DO_PROJETO.md](PROGRESSO_DO_PROJETO.md) | Concluído, pendente, erros encontrados, próximos passos |
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+| [DEPLOY.md](DEPLOY.md) | Roteiro de publicação (GitHub, Supabase de produção, Vercel) |
 
 ## Instalação
 

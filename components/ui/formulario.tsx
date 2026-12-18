@@ -5,9 +5,11 @@ import {
   useActionState,
   useContext,
   useId,
+  useMemo,
   useState,
 } from "react";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/formularios";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { classesDeBotao, type VarianteBotao } from "./botao";
 
 /**
@@ -19,6 +21,38 @@ type Acao = (
   anterior: EstadoFormulario,
   formData: FormData,
 ) => Promise<EstadoFormulario>;
+
+/** Confirma os arquivos enviados: ids que chegaram ao Storage e ids que falharam. */
+type Confirmar = (enviados: string[], falharam: string[]) => Promise<EstadoFormulario>;
+
+/**
+ * Envio direto ao Storage: os arquivos do campo não vão para a Server Action
+ * (só nome, tipo e tamanho, no campo "<campo>Descricao"). A ação registra e
+ * devolve links de envio; o navegador envia cada arquivo e chama a confirmação.
+ */
+function comEnvioDireto(acao: Acao, campo: string, confirmar: Confirmar): Acao {
+  return async (anterior, formData) => {
+    const arquivos = formData.getAll(campo).filter((a): a is File => a instanceof File && a.size > 0);
+    formData.delete(campo);
+    formData.set(`${campo}Descricao`, JSON.stringify(arquivos.map((a) => ({ nome: a.name, tipo: a.type, tamanho: a.size }))));
+    const preparado = await acao(anterior, formData);
+    const plano = preparado.envioDireto;
+    if (!plano?.envios.length) return preparado;
+
+    const supabase = createSupabaseBrowserClient();
+    const enviados: string[] = [];
+    const falharam: string[] = [];
+    for (const envio of plano.envios) {
+      const arquivo = arquivos[envio.indice];
+      const { error } = arquivo
+        ? await supabase.storage.from(plano.bucket).uploadToSignedUrl(envio.caminho, envio.token, arquivo, { contentType: arquivo.type })
+        : { error: new Error("arquivo ausente") };
+      (error ? falharam : enviados).push(envio.id);
+    }
+    const final = await confirmar(enviados, falharam);
+    return { ...final, mensagem: [preparado.mensagem, final.mensagem].filter(Boolean).join(" ") };
+  };
+}
 
 const ContextoFormulario = createContext<EstadoFormulario>(ESTADO_INICIAL);
 /** Prefixo dos ids dos campos: único por formulário, para dois formulários na mesma tela não repetirem ids. */
@@ -32,6 +66,7 @@ export function Formulario({
   larguraTotal = false,
   className = "space-y-4",
   ocultarAposSucesso = false,
+  envioDireto,
 }: {
   acao: Acao;
   rotuloBotao: string;
@@ -41,8 +76,16 @@ export function Formulario({
   className?: string;
   /** Depois do sucesso, mostra só a mensagem (ex.: "verifique seu e-mail"). */
   ocultarAposSucesso?: boolean;
+  /** Campo de arquivos enviado direto ao Storage, e a ação que confirma o envio. */
+  envioDireto?: { campo: string; confirmar: Confirmar };
 }) {
-  const [estado, executar, pendente] = useActionState(acao, ESTADO_INICIAL);
+  const campoDireto = envioDireto?.campo;
+  const confirmarDireto = envioDireto?.confirmar;
+  const acaoFinal = useMemo(
+    () => (campoDireto && confirmarDireto ? comEnvioDireto(acao, campoDireto, confirmarDireto) : acao),
+    [acao, campoDireto, confirmarDireto],
+  );
+  const [estado, executar, pendente] = useActionState(acaoFinal, ESTADO_INICIAL);
   const prefixo = `campo${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   if (ocultarAposSucesso && estado.tipo === "sucesso") {

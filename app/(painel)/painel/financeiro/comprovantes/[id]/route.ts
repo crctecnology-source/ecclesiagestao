@@ -17,6 +17,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     .from("lancamento_anexos")
     .select("caminho, nome_arquivo")
     .eq("id", id)
+    .neq("situacao", "pendente")
     .eq("organizacao_id", contexto.organizacao.id)
     .maybeSingle();
   if (!anexo) return new NextResponse("Não encontrado.", { status: 404 });

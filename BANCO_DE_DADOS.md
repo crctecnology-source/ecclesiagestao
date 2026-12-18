@@ -94,6 +94,7 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 | Arquivo | Conteúdo |
 | --- | --- |
 | `20261223100000_relatorio_membros.sql` | `eclesia.unidades_do_relatorio_de_membros`, `eclesia.validar_periodo` e as funções `relatorio_membros_resumo`, `relatorio_membros_funcoes` e `relatorio_membros_lista` |
+| `20261224100000_envio_direto_arquivos.sql` | Situação `pendente` em `documento_arquivos` e `lancamento_anexos`, `eclesia.objeto_confere` e as regras de ativação e de envio ao Storage (envio direto pelo navegador) |
 
 ### Relatório de membros: regras no banco
 

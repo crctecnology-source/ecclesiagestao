@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Aviso, Campo, Formulario } from "@/components/ui/formulario";
 import { CabecalhoPagina, Cartao, Selo } from "@/components/ui/pagina";
-import { cancelarLancamento, enviarComprovante, removerComprovante } from "@/features/financeiro/actions";
+import { cancelarLancamento, enviarComprovante, confirmarComprovante, removerComprovante } from "@/features/financeiro/actions";
 import {
   lerLancamento,
   listarAnexos,
@@ -111,7 +111,12 @@ export default async function LancamentoPage({ params }: { params: Promise<{ id:
             )}
             {editavel && (
               <div className="mt-4 border-t border-line pt-4">
-                <Formulario acao={enviarComprovante.bind(null, lancamento.id)} rotuloBotao="Anexar comprovante" variante="secundario">
+                <Formulario
+                  acao={enviarComprovante.bind(null, lancamento.id)}
+                  envioDireto={{ campo: "arquivo", confirmar: confirmarComprovante.bind(null, lancamento.id) }}
+                  rotuloBotao="Anexar comprovante"
+                  variante="secundario"
+                >
                   <Campo nome="arquivo" rotulo="Arquivo" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" dica="PDF, JPG, PNG ou WEBP, até 5 MB." />
                 </Formulario>
               </div>

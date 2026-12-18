@@ -38,6 +38,7 @@ const SIMULACAO_SUPABASE = `
     name text not null,
     owner uuid default nullif(current_setting('request.jwt.claim.sub', true), '')::uuid,
     created_at timestamptz default now(),
+    metadata jsonb,
     unique (bucket_id, name)
   );
   alter table storage.objects enable row level security;

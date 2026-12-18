@@ -3,10 +3,11 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { conteudoConfere, nomeDoArquivo } from "@/lib/arquivos";
+import { nomeDoArquivo } from "@/lib/arquivos";
+import { conteudoEnviadoConfere, lerDescricoes, linksDeEnvio } from "@/lib/envio-direto";
 import { hoje } from "@/lib/datas";
 import { mensagemDoErro } from "@/lib/erros-banco";
-import { errosPorCampo, lerCampos, type EstadoFormulario } from "@/lib/formularios";
+import { errosPorCampo, lerCampos, type EnvioDireto, type EstadoFormulario } from "@/lib/formularios";
 import { pode, type Nivel } from "@/lib/permissoes";
 import { exigirOrganizacao } from "@/lib/sessao";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -173,25 +174,25 @@ export async function reativarDocumento(id: string): Promise<EstadoFormulario> {
 // -----------------------------------------------------------------------------
 // Arquivos (Storage privado "documentos")
 // -----------------------------------------------------------------------------
-function arquivosDoFormulario(formData: FormData): File[] {
-  return formData.getAll("arquivos").filter((a): a is File => a instanceof File && a.size > 0);
+/** Descrição dos arquivos escolhidos (os arquivos vão direto ao Storage). */
+function arquivosDoFormulario(formData: FormData) {
+  return lerDescricoes(formData, "arquivos").map((d) => ({ name: d.nome, type: d.tipo, size: d.tamanho }));
 }
 
 /**
- * Guarda os arquivos de uma versão: primeiro o registro (o banco confere a
- * permissão e se a versão é a vigente), depois o arquivo (a política do Storage
- * confere de novo). Devolve os nomes que não puderam ser guardados.
+ * Registra os arquivos de uma versão como pendentes (o banco confere a
+ * permissão e se a versão é a vigente) e devolve os links de envio direto.
  */
-async function guardarArquivos(organizacaoId: string, documentoId: string, versaoId: string, arquivos: File[]): Promise<{ falhas: string[]; erro?: string }> {
+async function prepararArquivos(
+  organizacaoId: string,
+  documentoId: string,
+  versaoId: string,
+  arquivos: { name: string; type: string; size: number }[],
+): Promise<{ envioDireto?: EnvioDireto; erro?: string }> {
   const supabase = await createSupabaseServerClient();
-  const falhas: string[] = [];
-  for (const arquivo of arquivos) {
+  const registros: { id: string; caminho: string; indice: number }[] = [];
+  for (const [indice, arquivo] of arquivos.entries()) {
     const extensao = TIPOS_ARQUIVO[arquivo.type];
-    const bytes = new Uint8Array(await arquivo.arrayBuffer());
-    if (!conteudoConfere(bytes, arquivo.type)) {
-      falhas.push(arquivo.name);
-      continue;
-    }
     const caminho = `${organizacaoId}/${documentoId}/${versaoId}/${randomUUID()}.${extensao}`;
     const { data, error } = await supabase
       .from("documento_arquivos")
@@ -205,30 +206,49 @@ async function guardarArquivos(organizacaoId: string, documentoId: string, versa
         tamanho: arquivo.size,
       })
       .select("id");
-    if (error) return { falhas, erro: mensagemDoErro(error, "guardarArquivos") };
-    if (!data?.length) return { falhas, erro: NAO_SALVO.mensagem };
-    const envio = await supabase.storage.from(BUCKET).upload(caminho, bytes, { contentType: arquivo.type, upsert: false });
-    if (envio.error) {
-      console.error("[guardarArquivos] storage", envio.error.message);
-      await supabase.from("documento_arquivos").update({ situacao: "removido" }).eq("id", data[0].id);
-      falhas.push(arquivo.name);
-    }
+    if (error) return { erro: mensagemDoErro(error, "prepararArquivos") };
+    if (!data?.length) return { erro: NAO_SALVO.mensagem };
+    registros.push({ id: data[0].id, caminho, indice });
   }
-  return { falhas };
+  const envioDireto = await linksDeEnvio(BUCKET, registros);
+  return envioDireto ? { envioDireto } : { erro: "Não foi possível preparar o envio dos arquivos. Tente novamente." };
 }
 
-/** Confere tipo, tamanho e assinatura antes de gravar qualquer coisa. */
-async function validarArquivos(arquivos: File[], obrigatorio: boolean): Promise<string | null> {
-  const problema = conferirArquivos(arquivos, obrigatorio);
-  if (problema) return problema;
-  for (const a of arquivos) {
-    const inicio = new Uint8Array(await a.slice(0, 16).arrayBuffer());
-    if (!conteudoConfere(inicio, a.type)) return `"${a.name}": o conteúdo não corresponde ao tipo do arquivo.`;
+/**
+ * Depois do envio pelo navegador: confere cada arquivo (tamanho e conteúdo) e
+ * ativa; os que não chegaram ou não conferem ficam como removidos.
+ */
+export async function confirmarArquivos(documentoId: string, enviados: string[], falharam: string[]): Promise<EstadoFormulario> {
+  const contexto = await exigirNivel(2);
+  if (!contexto) return SEM_PERMISSAO;
+  const supabase = await createSupabaseServerClient();
+  const ids = [...enviados, ...falharam].filter((id) => /^[0-9a-f-]{36}$/.test(id)).slice(0, 20);
+  const { data: pendentes } = await supabase
+    .from("documento_arquivos")
+    .select("id, caminho, nome_arquivo, tipo_mime, tamanho")
+    .eq("documento_id", documentoId)
+    .eq("situacao", "pendente")
+    .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const problemas: string[] = [];
+  let ativos = 0;
+  for (const a of pendentes ?? []) {
+    const ok = enviados.includes(a.id) && (await conteudoEnviadoConfere(BUCKET, a.caminho, a.tipo_mime, a.tamanho));
+    const { error } = await supabase.from("documento_arquivos").update({ situacao: ok ? "ativo" : "removido" }).eq("id", a.id);
+    if (ok && !error) ativos++;
+    else problemas.push(a.nome_arquivo);
+    if (error) console.error("[confirmarArquivos]", error.message);
   }
-  return null;
+  revalidatePath(BASE, "layout");
+  if (problemas.length) {
+    return {
+      tipo: "erro",
+      mensagem: `${ativos} arquivo(s) guardado(s). Não foi possível guardar: ${problemas.join(", ")} (o arquivo não chegou ou o conteúdo não corresponde ao tipo). Envie de novo na versão vigente.`,
+    };
+  }
+  return { tipo: "sucesso", mensagem: `${ativos} arquivo(s) guardado(s).` };
 }
 
-/** Registra uma versão (a primeira ou uma renovação), com os arquivos dela. */
+/** Registra uma versão (a primeira ou uma renovação) e prepara o envio dos arquivos dela. */
 export async function registrarVersao(documentoId: string, _anterior: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const contexto = await exigirNivel(2);
   if (!contexto) return SEM_PERMISSAO;
@@ -237,7 +257,7 @@ export async function registrarVersao(documentoId: string, _anterior: EstadoForm
   const r = versaoSchema(hoje()).safeParse(campos);
   if (!r.success) return { erros: errosPorCampo(r.error), valores: campos };
   const arquivos = arquivosDoFormulario(formData);
-  const problema = await validarArquivos(arquivos, true);
+  const problema = conferirArquivos(arquivos, true);
   if (problema) return { erros: { arquivos: [problema] }, valores: campos };
 
   const supabase = await createSupabaseServerClient();
@@ -248,15 +268,12 @@ export async function registrarVersao(documentoId: string, _anterior: EstadoForm
   if (error) return { tipo: "erro", mensagem: mensagemDoErro(error, "registrarVersao"), valores: campos };
   if (!data?.length) return NAO_SALVO;
 
-  const { falhas, erro } = await guardarArquivos(organizacaoId, documentoId, data[0].id, arquivos);
+  const { envioDireto, erro } = await prepararArquivos(organizacaoId, documentoId, data[0].id, arquivos);
   revalidatePath(BASE, "layout");
-  if (erro || falhas.length) {
-    return {
-      tipo: "erro",
-      mensagem: `A versão ${data[0].numero} foi registrada, mas ${falhas.length ? `não foi possível guardar: ${falhas.join(", ")}` : erro}. Envie os arquivos de novo na versão vigente.`,
-    };
+  if (erro) {
+    return { tipo: "erro", mensagem: `A versão ${data[0].numero} foi registrada, mas ${erro} Envie os arquivos na versão vigente.` };
   }
-  return { tipo: "sucesso", mensagem: `Versão ${data[0].numero} registrada com ${arquivos.length} arquivo(s).` };
+  return { tipo: "sucesso", mensagem: `Versão ${data[0].numero} registrada.`, envioDireto };
 }
 
 /** Acrescenta arquivos à versão vigente. */
@@ -264,13 +281,11 @@ export async function enviarArquivos(documentoId: string, versaoId: string, _ant
   const contexto = await exigirNivel(2);
   if (!contexto) return SEM_PERMISSAO;
   const arquivos = arquivosDoFormulario(formData);
-  const problema = await validarArquivos(arquivos, true);
+  const problema = conferirArquivos(arquivos, true);
   if (problema) return { erros: { arquivos: [problema] } };
-  const { falhas, erro } = await guardarArquivos(contexto.organizacao.id, documentoId, versaoId, arquivos);
-  revalidatePath(`${BASE}/${documentoId}`);
+  const { envioDireto, erro } = await prepararArquivos(contexto.organizacao.id, documentoId, versaoId, arquivos);
   if (erro) return { tipo: "erro", mensagem: erro };
-  if (falhas.length) return { tipo: "erro", mensagem: `Não foi possível guardar: ${falhas.join(", ")}. Tente novamente.` };
-  return { tipo: "sucesso", mensagem: `${arquivos.length} arquivo(s) anexado(s).` };
+  return { envioDireto };
 }
 
 export async function removerArquivo(arquivoId: string, documentoId: string): Promise<EstadoFormulario> {
