@@ -89,6 +89,20 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - Permissão (módulo `documentos`): documento de unidade usa o nível na unidade; documento de CNPJ, o maior nível entre as unidades do CNPJ. Consulta (1) lê; edição (2) cadastra, renova, envia e arquiva; o catálogo de tipos exige administração (3).
 - Auditoria completa nas quatro tabelas (documentos da organização, sem dados pessoais).
 
+## Migrations da Fase 8
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261222100000_notificacoes.sql` | `notificacoes`, `notificacoes_leituras`, gatilhos em `transferencias_membros`, `solicitacoes_cadastro` e `inscricoes_batismo`, `eclesia.gerar_avisos_vencimento` e as funções `atualizar_notificacoes` e `marcar_notificacoes_lidas` |
+
+### Notificações: regras no banco
+
+- Um aviso por evento (`chave` única): pedido e decisão de transferência, solicitação de cadastro, inscrição de batismo e documento por versão e marco (60, 30, 15 dias ou vencido).
+- O aviso é da unidade ou do CNPJ, não de um usuário. Lê quem tem edição (2) no módulo de origem e acesso (1) às notificações ali (`eclesia.pode_ver_notificacao`).
+- Decidir o pedido, a solicitação ou a inscrição marca o aviso como resolvido. Renovar ou arquivar o documento resolve o aviso de vencimento na próxima geração.
+- `atualizar_notificacoes` gera os avisos de vencimento da organização e conta os avisos em aberto do usuário; `marcar_notificacoes_lidas` grava a leitura só do próprio usuário e só nos avisos que ele vê.
+- Sem gravação direta pelo navegador nas duas tabelas.
+
 ## Migrations da Fase 7
 
 | Arquivo | Conteúdo |

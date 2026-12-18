@@ -63,7 +63,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
         <ul className="grid gap-2 sm:grid-cols-2">
           {MODULOS.map((m) => {
             const nivel = nivelEm(organizacao.permissoes, m);
-            const disponivel = m === "organizacional" || m === "usuarios" || m === "auditoria" || m === "financeiro" || m === "membros" || m === "secretaria" || m === "batismo" || m === "documentos" || m === "transferencias";
+            const disponivel = m === "organizacional" || m === "usuarios" || m === "auditoria" || m === "financeiro" || m === "membros" || m === "secretaria" || m === "batismo" || m === "documentos" || m === "transferencias" || m === "notificacoes";
             return (
               <li key={m} className="flex items-center justify-between rounded-lg bg-canvas px-3 py-2 text-sm">
                 <span>

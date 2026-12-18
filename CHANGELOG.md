@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.8.0] — 18/12/2026 — Fase 8: Notificações
+
+### Adicionado
+
+- Avisos no painel para pedidos de transferência (pedido e decisão), solicitações de cadastro, inscrições de batismo e documentos vencendo ou vencidos (60, 30 e 15 dias).
+- Página "Notificações", item no menu com o número de avisos em aberto e sino no topo do celular.
+
+### Alterado
+
+- Cada formulário passou a gerar ids próprios para os campos (dois formulários na mesma página não repetem ids).
+
+### Segurança
+
+- Cada aviso só aparece para quem edita o módulo de origem naquela unidade ou CNPJ e tem acesso às notificações, conferido pela RLS a cada leitura. Avisos e leituras só são gravados por gatilhos e funções do banco.
+
 ## [0.7.0] — 17/12/2026 — Fase 7: Transferências
 
 ### Adicionado

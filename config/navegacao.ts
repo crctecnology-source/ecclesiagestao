@@ -16,10 +16,11 @@ export type ItemMenu = {
   soAdminOrganizacao?: boolean;
 };
 
-export type NomeIcone = "inicio" | "organizacao" | "igreja" | "unidade" | "cnpj" | "usuarios" | "auditoria" | "conta" | "financeiro" | "membros" | "secretaria" | "batismo" | "documentos" | "transferencias";
+export type NomeIcone = "inicio" | "organizacao" | "igreja" | "unidade" | "cnpj" | "usuarios" | "auditoria" | "conta" | "financeiro" | "membros" | "secretaria" | "batismo" | "documentos" | "transferencias" | "notificacoes";
 
 export const MENU_PAINEL: ItemMenu[] = [
   { href: "/painel", rotulo: "Início", icone: "inicio", modulo: "organizacional", minimo: 0 },
+  { href: "/painel/notificacoes", rotulo: "Notificações", icone: "notificacoes", modulo: "notificacoes", minimo: 1 },
   { href: "/painel/organizacao", rotulo: "Organização", icone: "organizacao", modulo: "organizacional", minimo: 1 },
   { href: "/painel/igrejas", rotulo: "Igrejas", icone: "igreja", modulo: "organizacional", minimo: 1 },
   { href: "/painel/unidades", rotulo: "Unidades", icone: "unidade", modulo: "organizacional", minimo: 1 },

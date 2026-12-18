@@ -15,6 +15,7 @@ const CAMINHOS: Record<NomeIcone | "menu" | "fechar" | "sair", string> = {
   batismo: "M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11zM9.5 15a2.5 2.5 0 0 0 2.5 2.5",
   documentos: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4M4 7v14h11",
   transferencias: "M4 8h13l-3-3M20 16H7l3 3",
+  notificacoes: "M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0",
   conta: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
   menu: "M4 6h16M4 12h16M4 18h16",
   fechar: "M6 6l12 12M18 6 6 18",

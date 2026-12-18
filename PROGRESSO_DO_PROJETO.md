@@ -2,6 +2,27 @@
 
 Atualizado em 17/12/2026.
 
+## Fase 8 — Notificações
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 17/12/2026)
+
+- Avisos só no painel. O canal por e-mail não foi decidido e depende de um provedor com domínio verificado; o registro de cada aviso já serve para um envio futuro.
+- Cada aviso vai para quem pode agir: edição no módulo de origem na unidade (ou CNPJ) e acesso às notificações. A permissão é conferida na leitura: quem perde o acesso deixa de ver.
+- Vencimento de documentos sem agendador: ao abrir o painel, o banco cria os avisos que faltam (60, 30 e 15 dias e vencido), um por documento, versão e marco.
+
+### Concluído
+
+- Migration `20261222100000_notificacoes.sql`: `notificacoes` e `notificacoes_leituras`, gatilhos nos pedidos de transferência (pedido e decisão), nas solicitações de cadastro e nas inscrições de batismo (aviso ao chegar, resolvido ao decidir), geração dos avisos de vencimento e as funções `atualizar_notificacoes` e `marcar_notificacoes_lidas`. Pedidos, solicitações e inscrições que já estavam pendentes ganham aviso ao aplicar.
+- Tela `/painel/notificacoes` (não lidas ou todas, abrir, marcar todas como lidas), item "Notificações" no menu com o número de avisos em aberto e o sino no topo do celular.
+- Testes: `notificacoes-db.test.ts` (8). Total: 264 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Envio por e-mail (depende do provedor e do domínio).
+- O número no menu é calculado ao carregar o painel e após as ações; navegar entre páginas não o recalcula.
+
 ## Fase 7 — Transferências
 
 **Situação:** concluída. Migration aplicada no Supabase em 17/12/2026 com autorização do Carlos, validada no banco real e nas telas.

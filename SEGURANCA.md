@@ -82,6 +82,13 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Documento de CNPJ: o acesso vem das unidades ligadas ao CNPJ (o administrador da organização vê todos). Unidade sem CNPJ não dá acesso aos documentos do CNPJ da sede.
 - Nada é excluído: versões antigas ficam como substituídas, arquivos como removidos e documentos como arquivados. Tudo passa pela auditoria.
 
+## Notificações
+
+- O aviso não guarda destinatário: a cada leitura a RLS confere se o usuário ainda edita o módulo de origem naquela unidade ou CNPJ e tem acesso às notificações. Quem perde o acesso deixa de ver os avisos e os nomes que eles trazem.
+- Títulos com nomes de pessoas só aparecem para quem já pode ler o registro de origem.
+- Abrir um aviso só leva a endereços internos do painel (formato conferido no banco e na ação).
+- O administrador da plataforma e outras organizações não veem nem marcam avisos.
+
 ## Transferências
 
 - Ninguém grava direto na tabela: as funções conferem a edição na unidade de origem (pedir, cancelar, saída para outra igreja) ou de destino (aceitar, recusar). Quem só consulta vê o pedido, mas não decide.

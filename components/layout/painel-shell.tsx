@@ -18,6 +18,8 @@ export type DadosShell = {
   organizacoes: { id: string; nome: string }[];
   adminPlataforma: boolean;
   area: "painel" | "plataforma";
+  /** Avisos em aberto (não lidos e não resolvidos); null = sem acesso às notificações. */
+  avisos?: number | null;
 };
 
 export function PainelShell({
@@ -37,31 +39,59 @@ export function PainelShell({
   const aberto = abertoEm === caminho;
   const setAberto = (valor: boolean) => setAbertoEm(valor ? caminho : null);
 
-
   const menu = (
-    <MenuLateral dados={dados} caminho={caminho} sair={sair} trocarOrganizacao={trocarOrganizacao} />
+    <MenuLateral
+      dados={dados}
+      caminho={caminho}
+      sair={sair}
+      trocarOrganizacao={trocarOrganizacao}
+    />
   );
 
   return (
     <div className="min-h-dvh bg-canvas lg:flex print:bg-white">
-      <aside className="hidden w-72 shrink-0 bg-brand-800 lg:fixed lg:inset-y-0 lg:flex lg:flex-col print:hidden lg:print:hidden">{menu}</aside>
+      <aside className="hidden w-72 shrink-0 bg-brand-800 lg:fixed lg:inset-y-0 lg:flex lg:flex-col print:hidden lg:print:hidden">
+        {menu}
+      </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-brand-800 px-4 lg:hidden print:hidden">
         <Logo claro />
-        <button
-          type="button"
-          onClick={() => setAberto(true)}
-          className="rounded-lg p-2 text-white hover:bg-brand-700"
-          aria-label="Abrir menu"
-          aria-expanded={aberto}
-        >
-          <Icone nome="menu" className="size-6" />
-        </button>
+        <div className="flex items-center gap-1">
+          {dados.avisos != null && (
+            <Link
+              href="/painel/notificacoes"
+              className="relative rounded-lg p-2 text-white hover:bg-brand-700"
+              aria-label={`Notificações: ${dados.avisos} em aberto`}
+            >
+              <Icone nome="notificacoes" className="size-6" />
+              {dados.avisos > 0 && <Contador valor={dados.avisos} flutuante />}
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setAberto(true)}
+            className="rounded-lg p-2 text-white hover:bg-brand-700"
+            aria-label="Abrir menu"
+            aria-expanded={aberto}
+          >
+            <Icone nome="menu" className="size-6" />
+          </button>
+        </div>
       </header>
 
       {aberto && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="absolute inset-0 bg-brand-950/50" onClick={() => setAberto(false)} aria-label="Fechar menu" />
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 bg-brand-950/50"
+            onClick={() => setAberto(false)}
+            aria-label="Fechar menu"
+          />
           <aside className="relative flex h-full w-80 max-w-[85vw] flex-col bg-brand-800 shadow-xl">
             <button
               type="button"
@@ -77,7 +107,9 @@ export function PainelShell({
       )}
 
       <main className="min-w-0 flex-1 lg:pl-72 print:pl-0">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -94,7 +126,10 @@ function MenuLateral({
   sair: () => Promise<void>;
   trocarOrganizacao: (formData: FormData) => Promise<void>;
 }) {
-  const ativo = (href: string) => (href === "/painel" || href === "/plataforma" ? caminho === href : caminho.startsWith(href));
+  const ativo = (href: string) =>
+    href === "/painel" || href === "/plataforma"
+      ? caminho === href
+      : caminho.startsWith(href);
   return (
     <div className="flex h-full flex-col overflow-y-auto">
       <div className="px-5 pt-5 pb-4">
@@ -124,9 +159,13 @@ function MenuLateral({
               </select>
             </form>
           ) : (
-            <p className="truncate text-sm font-semibold text-white">{dados.organizacao.nome}</p>
+            <p className="truncate text-sm font-semibold text-white">
+              {dados.organizacao.nome}
+            </p>
           )}
-          <p className="mt-1 text-xs text-verde-100">{dados.organizacao.papelNome}</p>
+          <p className="mt-1 text-xs text-verde-100">
+            {dados.organizacao.papelNome}
+          </p>
         </div>
       )}
 
@@ -137,11 +176,16 @@ function MenuLateral({
             href={item.href}
             aria-current={ativo(item.href) ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-              ativo(item.href) ? "bg-surface text-brand-800" : "text-brand-100 hover:bg-brand-700 hover:text-white"
+              ativo(item.href)
+                ? "bg-surface text-brand-800"
+                : "text-brand-100 hover:bg-brand-700 hover:text-white"
             }`}
           >
             <Icone nome={item.icone} />
             {item.rotulo}
+            {item.href === "/painel/notificacoes" && !!dados.avisos && (
+              <Contador valor={dados.avisos} />
+            )}
           </Link>
         ))}
         {dados.adminPlataforma && (
@@ -150,7 +194,9 @@ function MenuLateral({
             className="mt-3 flex items-center gap-3 rounded-lg border border-brand-600 px-3 py-2.5 text-sm font-medium text-brand-100 hover:bg-brand-700 hover:text-white"
           >
             <Icone nome="organizacao" />
-            {dados.area === "plataforma" ? "Ir para o painel" : "Administração da plataforma"}
+            {dados.area === "plataforma"
+              ? "Ir para o painel"
+              : "Administração da plataforma"}
           </Link>
         )}
       </nav>
@@ -161,8 +207,12 @@ function MenuLateral({
             {dados.usuario.iniciais}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white">{dados.usuario.nome}</p>
-            <p className="truncate text-xs text-brand-200">{dados.usuario.email}</p>
+            <p className="truncate text-sm font-medium text-white">
+              {dados.usuario.nome}
+            </p>
+            <p className="truncate text-xs text-brand-200">
+              {dados.usuario.email}
+            </p>
           </div>
         </div>
         <form action={sair}>
@@ -176,5 +226,23 @@ function MenuLateral({
         </form>
       </div>
     </div>
+  );
+}
+
+/** Número de avisos em aberto (até 99+). */
+function Contador({
+  valor,
+  flutuante = false,
+}: {
+  valor: number;
+  flutuante?: boolean;
+}) {
+  return (
+    <span
+      className={`${flutuante ? "absolute -top-0.5 -right-0.5" : "ml-auto"} min-w-5 rounded-full bg-perigo-600 px-1.5 text-center text-xs leading-5 font-semibold text-white`}
+    >
+      <span className="sr-only">{valor} em aberto: </span>
+      {valor > 99 ? "99+" : valor}
+    </span>
   );
 }
