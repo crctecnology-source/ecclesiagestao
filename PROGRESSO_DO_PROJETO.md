@@ -4,7 +4,7 @@ Atualizado em 17/12/2026.
 
 ## Fase 9 — Relatórios (membros)
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase em 18/12/2026 com autorização do Carlos, validada no banco real e nas telas.
 
 ### Decisões (Carlos, 18/12/2026)
 
@@ -19,6 +19,28 @@ Atualizado em 17/12/2026.
 - Telas: `/painel/relatorios` e `/painel/relatorios/membros` (período, mês dos aniversariantes, imprimir) e o CSV em `/painel/relatorios/membros/csv` (separador ";", proteção contra fórmulas, sem cache). Item "Relatórios" no menu.
 - O botão de imprimir passou a ser um componente só (`components/ui/imprimir.tsx`), usado no financeiro, na carta de transferência e nos relatórios. A tela inicial não marca mais módulos como "próximas fases".
 - Testes: `relatorio-membros-db.test.ts` (7) e `relatorios.test.ts` (4). Total: 275 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (18/12/2026)
+
+Banco: nenhuma tabela sem RLS; `anon` continua só com as três funções públicas.
+
+Relatório de 01/01/2026 a 18/12/2026 por perfil (impersonação no banco):
+
+| Perfil | Unidades no resumo | Listas com nomes |
+| --- | --- | --- |
+| adm.org | Filial Norte, Sede Central, Sede Bairro | sim (2 saídas) |
+| adm.igreja | Filial Norte, Sede Central | sim (1 saída) |
+| resp.filial | Filial Norte | sim (nenhuma no período) |
+| secretaria | Sede Bairro | sim (1 saída) |
+| consulta | Filial Norte | não |
+| financeiro, org B, administrador da plataforma | nenhuma | não |
+
+Os números conferem com os testes das fases anteriores: Pedro saiu da Filial Norte para a Sede Bairro (enviado/recebido) e depois para outra igreja (saída e "transferido" na Sede Bairro).
+
+Telas:
+
+- Secretaria: página "Relatórios" com o card de Membros; relatório com a Sede Bairro e a saída do Pedro na lista; CSV do resumo e das saídas com `text/csv`, nome do arquivo com o período e `Cache-Control: private, no-store`; seção inválida dá 400.
+- Consulta: só a tabela por unidade e as funções, com o aviso de que as listas são para quem edita membros; CSV de aniversariantes e saídas pelo endereço direto dá 404.
 
 ### Fica para depois
 
