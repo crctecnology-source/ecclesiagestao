@@ -241,8 +241,8 @@ function Contador({
     <span
       className={`${flutuante ? "absolute -top-0.5 -right-0.5" : "ml-auto"} min-w-5 rounded-full bg-perigo-600 px-1.5 text-center text-xs leading-5 font-semibold text-white`}
     >
-      <span className="sr-only">{valor} em aberto: </span>
       {valor > 99 ? "99+" : valor}
+      <span className="sr-only"> em aberto</span>
     </span>
   );
 }

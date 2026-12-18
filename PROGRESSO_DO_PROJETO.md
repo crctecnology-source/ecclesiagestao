@@ -4,7 +4,7 @@ Atualizado em 17/12/2026.
 
 ## Fase 8 — Notificações
 
-**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+**Situação:** concluída. Migration aplicada no Supabase em 18/12/2026 com autorização do Carlos, validada no banco real e nas telas.
 
 ### Decisões (Carlos, 17/12/2026)
 
@@ -17,6 +17,38 @@ Atualizado em 17/12/2026.
 - Migration `20261222100000_notificacoes.sql`: `notificacoes` e `notificacoes_leituras`, gatilhos nos pedidos de transferência (pedido e decisão), nas solicitações de cadastro e nas inscrições de batismo (aviso ao chegar, resolvido ao decidir), geração dos avisos de vencimento e as funções `atualizar_notificacoes` e `marcar_notificacoes_lidas`. Pedidos, solicitações e inscrições que já estavam pendentes ganham aviso ao aplicar.
 - Tela `/painel/notificacoes` (não lidas ou todas, abrir, marcar todas como lidas), item "Notificações" no menu com o número de avisos em aberto e o sino no topo do celular.
 - Testes: `notificacoes-db.test.ts` (8). Total: 264 testes passando; typecheck, lint e build sem erros.
+
+### Validação no Supabase real (18/12/2026)
+
+Banco: nenhuma tabela sem RLS; `anon` continua só com as três funções públicas; `notificacoes` e `notificacoes_leituras` com uma política cada e só leitura para `authenticated`. Não havia pedidos, solicitações nem inscrições pendentes, então a migration não criou avisos.
+
+Telas:
+
+| Passo | Perfil | Resultado |
+| --- | --- | --- |
+| Inscrição de batismo "Ana Aviso Teste" pelo link público da Filial Norte | visitante | enviada |
+| Ver avisos | resp.filial | menu com "Notificações 1"; aviso da inscrição |
+| Abrir o aviso | resp.filial | abriu a inscrição; aviso lido e contador zerado |
+| Documento "CRF FGTS Filial Norte (teste de aviso)", emissão 25/11/2026, 30 dias | resp.filial | aviso "vence em 25/12/2026 (15 dias ou menos)" ao abrir o painel |
+| Marcar todas como lidas | resp.filial | lista de não lidas vazia, contador zerado |
+| Pedido de transferência de Lucas (Filial Norte → Sede Bairro) | adm.igreja | aviso para a secretaria |
+| Ver, abrir e recusar com motivo | secretaria | vê só o pedido da sua unidade; ao recusar, o aviso ficou "resolvido" |
+
+Avisos por perfil depois dos testes (impersonação no banco):
+
+| Perfil | Avisos que vê |
+| --- | --- |
+| adm.org | documento, inscrição, decisão da transferência, pedido (resolvido) |
+| adm.igreja | documento, inscrição, decisão da transferência |
+| resp.filial | documento, inscrição (não recebe os de transferência: só consulta esse módulo) |
+| secretaria (Sede Bairro) | pedido (resolvido) |
+| financeiro, consulta, org B, administrador da plataforma | nenhum |
+
+Cada um só lê as próprias leituras. Recusados no banco: administrador da plataforma marcando avisos; gravação direta nas duas tabelas; visitante chamando as funções. Outra organização recebe contagem 0.
+
+Correção feita na validação: o contador do menu era lido pelo leitor de tela como "1 em aberto: 1"; agora é "1 em aberto".
+
+Dados de teste deixados no banco: inscrição "Ana Aviso Teste" (pendente), documento "CRF FGTS Filial Norte (teste de aviso)" e a transferência recusada de Lucas.
 
 ### Fica para depois
 
