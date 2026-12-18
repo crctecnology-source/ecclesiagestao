@@ -4,7 +4,7 @@ Atualizado em 18/12/2026.
 
 ## Preparação para publicação
 
-**Situação:** código pronto e testado localmente (PGlite). A migration `20261224100000_envio_direto_arquivos.sql` **ainda não foi aplicada** no projeto de testes; o envio direto ainda não foi testado no navegador com o Storage real. Nada foi publicado.
+**Situação:** código pronto. Migration `20261224100000_envio_direto_arquivos.sql` aplicada no projeto de **testes** em 18/12/2026 com autorização do Carlos e validada no navegador e no banco real. Nada foi publicado; o projeto de produção ainda não existe.
 
 ### Decisões (Carlos, 18/12/2026)
 
@@ -17,9 +17,25 @@ Atualizado em 18/12/2026.
 - `DEPLOY.md` com o roteiro passo a passo.
 - 278 testes passando, tipos, lint e build sem erro.
 
+### Validação (18/12/2026, Supabase de testes, organização "Teste Validação A")
+
+| Teste | Resultado |
+| --- | --- |
+| resp.filial anexa PDF de 6 MB ao alvará da Filial Norte | Guardado. O arquivo foi para `supabase.co/storage/.../upload/sign`; as chamadas ao site levaram só texto. Abre com os 6 MB inteiros. |
+| resp.filial anexa PNG renomeado para `.pdf` | Recusado na conferência do conteúdo; registro marcado como removido e fora da tela. |
+| resp.filial registra renovação (versão 3) com PDF | "Versão 3 registrada. 1 arquivo(s) guardado(s)." |
+| financeiro anexa PNG a lançamento da Sede Central | "Comprovante anexado." |
+| financeiro anexa PNG renomeado para `.pdf` | Recusado; nada aparece na lista. |
+| consulta abre o documento | Vê os dados e não tem campo de envio. |
+| Endereço do arquivo sem sessão | Redireciona para o login (307), sem o arquivo. |
+| Storage, como cada usuário no banco (transação desfeita) | Envio sobre arquivo removido, caminho sem registro e comprovante sem registro: recusados pela RLS. Consulta e outra organização não registram arquivo pendente. Controle (resp.filial registra e envia): aceito. |
+
+Dados de teste deixados: versão 3 do "Alvará de funcionamento — Filial Norte" (com `alvara-renovado.pdf`), `alvara-grande-6mb.pdf` na versão 2 e `foto-teste.png` no lançamento "Dízimos do culto de domingo".
+
+Erro encontrado e corrigido: depois de registrar a renovação, o formulário "Anexar arquivos" ainda mostrava o aviso do envio anterior (da versão 2). Agora o formulário recomeça quando muda a versão vigente. Correção conferida por tipos e lint; não repetida no navegador.
+
 ### Pendente
 
-- Aplicar a migration no projeto de testes (com autorização) e testar no navegador: documento com PDF de mais de 4,5 MB, renovação com arquivo, comprovante, arquivo com conteúdo trocado e perfis sem permissão.
 - Seguir o `DEPLOY.md` (cada passo externo com autorização).
 
 ## Fase 9 — Relatórios (membros)

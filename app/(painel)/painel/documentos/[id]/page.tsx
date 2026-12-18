@@ -93,6 +93,7 @@ export default async function DocumentoPage({ params }: { params: Promise<{ id: 
               {edita && ativo && (
                 <div className="mt-4 border-t border-line pt-4">
                   <Formulario
+                    key={vigente.id}
                     acao={enviarArquivos.bind(null, documento.id, vigente.id)}
                     envioDireto={{ campo: "arquivos", confirmar: confirmarArquivos.bind(null, documento.id) }}
                     rotuloBotao="Anexar arquivos"
