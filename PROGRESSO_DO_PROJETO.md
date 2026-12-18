@@ -2,6 +2,29 @@
 
 Atualizado em 17/12/2026.
 
+## Fase 9 — Relatórios (membros)
+
+**Situação:** implementada e testada localmente (PGlite). **Migration ainda não aplicada no Supabase real** — aguarda autorização do Carlos; depois, validar nas telas com os perfis de teste.
+
+### Decisões (Carlos, 18/12/2026)
+
+- Nesta fase, só o relatório de membros. Batismos, documentos e o consolidado financeiro ficam para depois; o relatório financeiro que já existe aparece na página de relatórios.
+- Tela, impressão (ou PDF pelo navegador) e CSV.
+- Vê a unidade quem tem Relatórios e consulta em Membros nela.
+- Totais por unidade; listas com nomes só para quem edita membros, e só com nome, data do evento e unidade (aniversário só dia e mês; sem CPF, contato ou endereço; saída sem o motivo).
+
+### Concluído
+
+- Migration `20261223100000_relatorio_membros.sql`: funções `relatorio_membros_resumo` (ativos, inativos, transferidos, entradas, saídas, transferências entre unidades recebidas e enviadas, batizados), `relatorio_membros_funcoes` e `relatorio_membros_lista` (aniversariantes, entradas, saídas). Só leitura; período de até 10 anos.
+- Telas: `/painel/relatorios` e `/painel/relatorios/membros` (período, mês dos aniversariantes, imprimir) e o CSV em `/painel/relatorios/membros/csv` (separador ";", proteção contra fórmulas, sem cache). Item "Relatórios" no menu.
+- O botão de imprimir passou a ser um componente só (`components/ui/imprimir.tsx`), usado no financeiro, na carta de transferência e nos relatórios. A tela inicial não marca mais módulos como "próximas fases".
+- Testes: `relatorio-membros-db.test.ts` (7) e `relatorios.test.ts` (4). Total: 275 testes passando; typecheck, lint e build sem erros.
+
+### Fica para depois
+
+- Relatórios de batismos, de documentos e consolidado financeiro.
+- Registro de quem baixou cada CSV com nomes (hoje o acesso é conferido, mas o download não fica na auditoria).
+
 ## Fase 8 — Notificações
 
 **Situação:** concluída. Migration aplicada no Supabase em 18/12/2026 com autorização do Carlos, validada no banco real e nas telas.

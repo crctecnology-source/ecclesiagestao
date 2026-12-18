@@ -7,7 +7,7 @@ import { lerTransferencia, unidadesDaOrganizacao } from "@/features/transferenci
 import { formatarData } from "@/lib/datas";
 import { exigirPermissao } from "@/lib/sessao";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { BotaoImprimir } from "./imprimir";
+import { BotaoImprimir } from "@/components/ui/imprimir";
 
 export const metadata: Metadata = { title: "Carta de transferência" };
 

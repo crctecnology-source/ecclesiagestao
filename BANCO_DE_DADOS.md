@@ -89,6 +89,18 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 - Permissão (módulo `documentos`): documento de unidade usa o nível na unidade; documento de CNPJ, o maior nível entre as unidades do CNPJ. Consulta (1) lê; edição (2) cadastra, renova, envia e arquiva; o catálogo de tipos exige administração (3).
 - Auditoria completa nas quatro tabelas (documentos da organização, sem dados pessoais).
 
+## Migrations da Fase 9
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `20261223100000_relatorio_membros.sql` | `eclesia.unidades_do_relatorio_de_membros`, `eclesia.validar_periodo` e as funções `relatorio_membros_resumo`, `relatorio_membros_funcoes` e `relatorio_membros_lista` |
+
+### Relatório de membros: regras no banco
+
+- Só funções de leitura. A unidade entra com `relatorios` >= 1 e `membros` >= 1; as listas com nomes exigem `membros` >= 2.
+- Período obrigatório, início até o fim e no máximo 10 anos. Saídas contam inativações e transferências para outra igreja registradas em `membros_situacoes`; transferências entre unidades contam pela data da transferência concluída.
+- A data de batismo (dado pessoal) entra só como total para quem tem consulta.
+
 ## Migrations da Fase 8
 
 | Arquivo | Conteúdo |

@@ -82,6 +82,12 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Documento de CNPJ: o acesso vem das unidades ligadas ao CNPJ (o administrador da organização vê todos). Unidade sem CNPJ não dá acesso aos documentos do CNPJ da sede.
 - Nada é excluído: versões antigas ficam como substituídas, arquivos como removidos e documentos como arquivados. Tudo passa pela auditoria.
 
+## Relatórios
+
+- Os números e as listas vêm de funções do banco que filtram as unidades pelo acesso do usuário a Relatórios e ao módulo de origem; a tela e o CSV usam as mesmas funções.
+- Listas com nomes só para quem edita membros na unidade, com o mínimo: nome, data do evento e unidade. Aniversário sem o ano, saída sem o motivo.
+- O CSV é gerado na hora, com `Cache-Control: private, no-store`, e células iniciadas por = + - @ recebem um apóstrofo (proteção contra fórmulas em planilhas).
+
 ## Notificações
 
 - O aviso não guarda destinatário: a cada leitura a RLS confere se o usuário ainda edita o módulo de origem naquela unidade ou CNPJ e tem acesso às notificações. Quem perde o acesso deixa de ver os avisos e os nomes que eles trazem.

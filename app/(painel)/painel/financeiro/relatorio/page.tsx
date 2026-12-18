@@ -7,7 +7,7 @@ import { formatarData, hoje, limitesDoMes } from "@/lib/datas";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { exigirPermissao } from "@/lib/sessao";
 import { SubmenuFinanceiro, Valor } from "../submenu";
-import { BotaoImprimir } from "./imprimir";
+import { BotaoImprimir } from "@/components/ui/imprimir";
 
 export const metadata: Metadata = { title: "Relatório financeiro" };
 

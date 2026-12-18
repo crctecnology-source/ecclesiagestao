@@ -16,7 +16,7 @@ export type ItemMenu = {
   soAdminOrganizacao?: boolean;
 };
 
-export type NomeIcone = "inicio" | "organizacao" | "igreja" | "unidade" | "cnpj" | "usuarios" | "auditoria" | "conta" | "financeiro" | "membros" | "secretaria" | "batismo" | "documentos" | "transferencias" | "notificacoes";
+export type NomeIcone = "inicio" | "organizacao" | "igreja" | "unidade" | "cnpj" | "usuarios" | "auditoria" | "conta" | "financeiro" | "membros" | "secretaria" | "batismo" | "documentos" | "transferencias" | "notificacoes" | "relatorios";
 
 export const MENU_PAINEL: ItemMenu[] = [
   { href: "/painel", rotulo: "Início", icone: "inicio", modulo: "organizacional", minimo: 0 },
@@ -31,6 +31,7 @@ export const MENU_PAINEL: ItemMenu[] = [
   { href: "/painel/batismo", rotulo: "Batismo", icone: "batismo", modulo: "batismo", minimo: 1 },
   { href: "/painel/documentos", rotulo: "Documentos", icone: "documentos", modulo: "documentos", minimo: 1 },
   { href: "/painel/financeiro", rotulo: "Financeiro", icone: "financeiro", modulo: "financeiro", minimo: 1 },
+  { href: "/painel/relatorios", rotulo: "Relatórios", icone: "relatorios", modulo: "relatorios", minimo: 1 },
   { href: "/painel/usuarios", rotulo: "Usuários", icone: "usuarios", modulo: "usuarios", minimo: 3 },
   { href: "/painel/auditoria", rotulo: "Auditoria", icone: "auditoria", modulo: "auditoria", minimo: 1, soAdminOrganizacao: true },
   { href: "/painel/conta", rotulo: "Minha conta", icone: "conta", modulo: "organizacional", minimo: 0 },

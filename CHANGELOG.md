@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.9.0] — 18/12/2026 — Fase 9: Relatório de membros
+
+### Adicionado
+
+- Relatório de membros por unidade: situação atual, entradas, saídas, transferências entre unidades, batismos e funções em exercício, com período escolhido.
+- Listas de aniversariantes do mês, entradas e saídas para quem edita membros.
+- Impressão e download em CSV de cada parte. Página "Relatórios" e item no menu.
+
+### Segurança
+
+- Cada unidade só entra no relatório com acesso a Relatórios e a Membros nela; listas com nomes só com edição de membros, sem dados de contato, documentos ou endereço.
+- O CSV neutraliza células que começam como fórmula e não fica em cache.
+
 ## [0.8.0] — 18/12/2026 — Fase 8: Notificações
 
 ### Adicionado
