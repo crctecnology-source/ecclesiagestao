@@ -75,6 +75,11 @@ A matriz fica na tabela `papel_permissoes`. Mudar a matriz é mudar a hierarquia
 - Nada é excluído: lançamentos são cancelados com motivo, e comprovantes são marcados como removidos (o arquivo fica guardado). Tudo passa pela auditoria.
 - Mês fechado bloqueia alterações no banco, não só na tela. Reabrir exige ser administrador da organização e informar o motivo.
 
+## Privilégios padrão do banco
+
+- Alguns projetos do Supabase liberam sozinhos toda tabela e função nova para `anon` e `authenticated`. A primeira migration desliga isso, e cada migration concede só o necessário.
+- `tests/unit/privilegios-db.test.ts` confere que o resultado é o mesmo num projeto aberto e num fechado.
+
 ## Envio de arquivos (documentos e comprovantes)
 
 - O arquivo vai do navegador direto ao Storage, por um link de envio assinado que o servidor gera com a sessão do usuário (nunca com chave secreta).

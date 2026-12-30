@@ -6,6 +6,7 @@ PostgreSQL (Supabase). Migrations versionadas e incrementais em `supabase/migrat
 
 | Arquivo | Conteúdo |
 | --- | --- |
+| `20261214095900_privilegios_padrao.sql` | Fecha os privilégios padrão do schema public: nada nasce liberado para `anon`, `authenticated` ou `service_role` |
 | `20261214100000_base.sql` | Schema privado `eclesia`, funções utilitárias (carimbo, trava de organização, bloqueio de exclusão, validação de CNPJ), `perfis`, `administradores_plataforma` |
 | `20261214100100_estrutura_organizacional.sql` | `organizacoes`, `denominacoes`, `pessoas_juridicas`, `igrejas`, `unidades` |
 | `20261214100200_usuarios_e_permissoes.sql` | `modulos`, `papeis`, `papel_permissoes`, `organizacao_usuarios`, `acessos_usuario`, `permissoes_individuais`, `convites` |

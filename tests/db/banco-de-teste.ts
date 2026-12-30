@@ -6,12 +6,14 @@ import { PGlite, type Transaction } from "@electric-sql/pglite";
  * PostgreSQL em memória (PGlite) com o mínimo do Supabase que as migrations usam:
  * papéis anon/authenticated, auth.users e auth.uid(). Nada aqui acessa o Supabase real.
  *
- * Não há "alter default privileges": cada migration concede só o necessário,
- * como num projeto Supabase novo (privilégio mínimo).
+ * Por padrão não há "alter default privileges": cada migration concede só o
+ * necessário. Com `privilegiosAbertos`, simula o projeto Supabase que libera
+ * sozinho tudo o que nasce no schema public.
  */
 const SIMULACAO_SUPABASE = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin;
   create schema auth;
   create table auth.users (
     id uuid primary key,
@@ -47,6 +49,10 @@ const SIMULACAO_SUPABASE = `
   grant select on storage.buckets to authenticated;
 `;
 
+const PRIVILEGIOS_ABERTOS = ["tables", "sequences", "functions"]
+  .map((tipo) => `alter default privileges for role postgres in schema public grant all on ${tipo} to anon, authenticated, service_role;`)
+  .join("\n");
+
 export const PASTA_MIGRATIONS = path.resolve(__dirname, "../../supabase/migrations");
 
 export function arquivosDeMigration(): string[] {
@@ -55,10 +61,14 @@ export function arquivosDeMigration(): string[] {
     .sort();
 }
 
-export async function criarBancoComMigrations(): Promise<PGlite> {
+export async function criarBancoComMigrations({
+  privilegiosAbertos = false,
+  ignorar = [],
+}: { privilegiosAbertos?: boolean; ignorar?: string[] } = {}): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SIMULACAO_SUPABASE);
-  for (const arquivo of arquivosDeMigration()) {
+  if (privilegiosAbertos) await db.exec(PRIVILEGIOS_ABERTOS);
+  for (const arquivo of arquivosDeMigration().filter((a) => !ignorar.includes(a))) {
     try {
       await db.exec(readFileSync(path.join(PASTA_MIGRATIONS, arquivo), "utf8"));
     } catch (erro) {

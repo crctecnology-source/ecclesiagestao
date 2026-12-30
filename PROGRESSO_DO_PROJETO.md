@@ -4,7 +4,7 @@ Atualizado em 18/12/2026.
 
 ## Preparação para publicação
 
-**Situação:** código pronto. Migration `20261224100000_envio_direto_arquivos.sql` aplicada no projeto de **testes** em 18/12/2026 com autorização do Carlos e validada no navegador e no banco real. Nada foi publicado; o projeto de produção ainda não existe.
+**Situação:** código pronto. Migration `20261224100000_envio_direto_arquivos.sql` aplicada no projeto de **testes** em 18/12/2026 com autorização do Carlos e validada no navegador e no banco real. Em 30/12/2026 o Carlos criou o projeto de produção (`ecclesia-producao`, ref `wzbqqtziginztikxzqjg`, São Paulo), ainda vazio, e o site na Vercel (`ecclesiagestao.vercel.app`), que responde erro 500, provavelmente por falta das variáveis do Supabase.
 
 ### Decisões (Carlos, 18/12/2026)
 
@@ -36,6 +36,7 @@ Erro encontrado e corrigido: depois de registrar a renovação, o formulário "A
 
 ### Pendente
 
+- Aplicar as 16 migrations na produção (com autorização). O projeto novo nasceu liberando tudo para `anon` e `authenticated`; a migration `20261214095900_privilegios_padrao.sql` fecha isso antes das demais. No projeto de testes ela entra com `--include-all`.
 - Seguir o `DEPLOY.md` (cada passo externo com autorização).
 
 ## Fase 9 — Relatórios (membros)

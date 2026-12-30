@@ -4,7 +4,7 @@ Decisões do Carlos (18/12/2026):
 
 - Hospedagem: **Vercel**.
 - Código: repositório **privado no GitHub**, criado pelo Carlos.
-- Endereço: o da Vercel no início (ex.: `ecclesia-gestao.vercel.app`); domínio próprio depois.
+- Endereço: o da Vercel no início; domínio próprio depois. **Não** é `ecclesia-gestao.vercel.app`: esse endereço é de outro sistema, de terceiros ("Ecclesia Gestão — Gestão Paroquial", conferido em 30/12/2026). O nosso é `https://ecclesiagestao.vercel.app` (projeto criado pelo Carlos). Erro 500 em todas as páginas indica variável do Supabase ausente ou inválida: corrigir na Vercel e fazer Redeploy.
 - Banco: **projeto novo no Supabase** só para produção. O projeto atual (`ecclesia-gestao`, ref `dkxkzmdyptmtdrzelfhx`) continua como ambiente de testes.
 
 Nenhum passo abaixo foi executado. Cada um que altera algo fora do computador (enviar o código, criar ou alterar o banco de produção, publicar) depende de autorização do Carlos.
@@ -24,15 +24,13 @@ Nenhum passo abaixo foi executado. Cada um que altera algo fora do computador (e
 1. Carlos cria o projeto no painel do Supabase. Região sugerida: **South America (São Paulo)**, a mesma do projeto de testes. A senha do banco fica só com o Carlos (gerenciador de senhas); ela não é usada pela aplicação.
 2. Com autorização, aplicamos as migrations no projeto novo. O CLI pede a senha do banco no próprio terminal, digitada pelo Carlos:
    ```powershell
-   npx supabase link --project-ref REF-DO-PROJETO-DE-PRODUCAO
-   npx supabase db push --dry-run
-   npx supabase db push
-   npx supabase link --project-ref dkxkzmdyptmtdrzelfhx
+   npx supabase db push --remote=wzbqqtziginztikxzqjg --dry-run
+   npx supabase db push --remote=wzbqqtziginztikxzqjg
    ```
-   O último comando religa a pasta ao projeto de **testes**, para os próximos comandos do dia a dia não irem para a produção por engano.
+   A pasta continua ligada ao projeto de **testes**: a produção só é usada quando o ref aparece no comando.
 3. **Authentication → URL Configuration** do projeto de produção:
-   - Site URL: `https://ENDERECO-DA-VERCEL`
-   - Redirect URLs: `https://ENDERECO-DA-VERCEL/auth/callback**`
+   - Site URL: `https://ecclesiagestao.vercel.app`
+   - Redirect URLs: `https://ecclesiagestao.vercel.app/auth/callback**`
 4. **Authentication → Providers → Email:** manter a confirmação de e-mail ligada.
 5. **Modelos de e-mail:** colar `supabase/templates/confirmacao.html` e `supabase/templates/recuperacao.html` (veja o README).
 6. **E-mail (SMTP):** o envio embutido do Supabase manda poucos e-mails por hora, o que só serve para os primeiros testes. Antes de abrir para as igrejas, configurar um SMTP próprio (ex.: Resend), com domínio verificado. A chave fica só no painel do Supabase.
@@ -48,7 +46,7 @@ Nenhum passo abaixo foi executado. Cada um que altera algo fora do computador (e
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://REF.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | a chave **publishable** (`sb_publishable_...`) |
-   | `SITE_URL` | `https://ENDERECO-DA-VERCEL` (sem barra no final) |
+   | `SITE_URL` | `https://ecclesiagestao.vercel.app` (sem barra no final) |
 
    **Nunca** cadastrar a chave secreta (`sb_secret_...` / `service_role`). A aplicação recusa essa chave ao iniciar (`lib/env.ts`), e nenhum recurso dela precisa da chave.
 3. Em **Settings → Functions**, escolher a região **São Paulo (gru1)**, perto do banco.
@@ -68,10 +66,11 @@ Nenhum passo abaixo foi executado. Cada um que altera algo fora do computador (e
 2. Criar a primeira organização e aceitar o convite do administrador dela.
 3. Cadastrar uma igreja e uma unidade, um membro, um documento com arquivo PDF de mais de 4,5 MB e um comprovante.
 4. Abrir o arquivo e o comprovante; conferir que, sem sessão, o endereço do arquivo responde 404.
-5. Conferir os cabeçalhos (`curl -I https://ENDERECO`): CSP, HSTS e X-Frame-Options.
+5. Conferir os cabeçalhos (`curl -I https://ecclesiagestao.vercel.app`): CSP, HSTS e X-Frame-Options.
 
 ## Pendências antes de abrir para as igrejas
 
+- Nome: já existe um sistema de terceiros quase com o mesmo nome. Pesquisar a marca no INPI e o domínio antes de divulgar.
 - SMTP próprio (passo 2.6).
 - Revisão jurídica dos textos de consentimento (LGPD) e da política de privacidade.
 - Domínio próprio: ao trocar, atualizar `SITE_URL` e as URLs do Supabase.

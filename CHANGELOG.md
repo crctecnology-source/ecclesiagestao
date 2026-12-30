@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.10.1] — 30/12/2026 — Privilégios padrão
+
+### Segurança
+
+- Migration que fecha os privilégios padrão do schema public antes de criar as tabelas, para a produção ficar igual ao ambiente de testes.
+
 ## [0.10.0] — 18/12/2026 — Preparação para publicação
 
 ### Alterado
