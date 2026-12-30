@@ -4,7 +4,7 @@ Atualizado em 18/12/2026.
 
 ## Preparação para publicação
 
-**Situação:** código pronto. Migration `20261224100000_envio_direto_arquivos.sql` aplicada no projeto de **testes** em 18/12/2026 com autorização do Carlos e validada no navegador e no banco real. Em 30/12/2026 o Carlos criou o projeto de produção (`ecclesia-producao`, ref `wzbqqtziginztikxzqjg`, São Paulo), ainda vazio, e o site na Vercel (`ecclesiagestao.vercel.app`), que responde erro 500, provavelmente por falta das variáveis do Supabase.
+**Situação:** código pronto. Migration `20261224100000_envio_direto_arquivos.sql` aplicada no projeto de **testes** em 18/12/2026 com autorização do Carlos e validada no navegador e no banco real. Em 30/12/2026 o Carlos criou o projeto de produção (`ecclesia-producao`, ref `wzbqqtziginztikxzqjg`, São Paulo), e o site na Vercel (`ecclesiagestao.vercel.app`), que responde erro 500, provavelmente por falta das variáveis do Supabase.
 
 ### Decisões (Carlos, 18/12/2026)
 
@@ -34,9 +34,17 @@ Dados de teste deixados: versão 3 do "Alvará de funcionamento — Filial Norte
 
 Erro encontrado e corrigido: depois de registrar a renovação, o formulário "Anexar arquivos" ainda mostrava o aviso do envio anterior (da versão 2). Agora o formulário recomeça quando muda a versão vigente. Correção conferida por tipos e lint; não repetida no navegador.
 
+### Banco de produção (30/12/2026, com autorização do Carlos)
+
+- As 16 migrations foram aplicadas em `wzbqqtziginztikxzqjg`; a de privilégios padrão, também no projeto de testes.
+- Comparação dos dois bancos: mesmas tabelas, colunas, restrições, gatilhos, políticas, funções e buckets. RLS ligada em todas as tabelas.
+- Visitante sem login: nenhum privilégio em tabela; só executa as três funções do formulário público.
+
 ### Pendente
 
-- Aplicar as 16 migrations na produção (com autorização). O projeto novo nasceu liberando tudo para `anon` e `authenticated`; a migration `20261214095900_privilegios_padrao.sql` fecha isso antes das demais. No projeto de testes ela entra com `--include-all`.
+- Corrigir as variáveis do Supabase na Vercel e fazer Redeploy (o site responde erro 500).
+- Configurar as URLs de login e os modelos de e-mail no Supabase de produção; criar o primeiro administrador.
+- Banco de testes: as tabelas antigas ainda têm TRUNCATE, TRIGGER, REFERENCES e MAINTAIN para os papéis da API, sobra do padrão do Supabase (não alcançável pela API). A produção não tem.
 - Seguir o `DEPLOY.md` (cada passo externo com autorização).
 
 ## Fase 9 — Relatórios (membros)
